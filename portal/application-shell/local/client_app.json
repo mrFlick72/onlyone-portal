@@ -4,7 +4,7 @@
   "confidential": "false",
   "withPkce": "true",
   "storePassword": "true",
-  "scopes": ["openid", "email", "profile"],
+  "scopes": ["openid", "email", "profile", "mfa:enrollment"],
   "authorizedGrantTypes": ["authorization_code"],
   "webServerRedirectUri": "http://local.onlyone-portal.com:8070/callback",
   "accessTokenValidity": "360",
