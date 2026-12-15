@@ -64,7 +64,7 @@ All analytics endpoints are scoped to the authenticated `user_name` from the JWT
 ```
 ApplicationContainer                  (src/app/container.py)
 ├── SecurityConfigContainer           (src/app/infrastructure/security/security_container.py)
-│   └── security_context_resolver        → LocalThreadSecurityContextResolver (singleton)
+│   └── security_context_resolver        → ContextVarSecurityContextResolver (singleton)
 └── AnalyticConfigContainer           (src/app/analytic/container.py)
     ├── expense_projection_repository    → PostgresExpenseProjectionRepository (singleton)
     ├── budget_expense_analysis_service  → BudgetExpenseAnalysisService (repo + resolver injected)
@@ -83,7 +83,7 @@ Note: `server.py`, `container.py`, and `analytic/container.py` each call `load_d
 1. Validates the `Authorization: Bearer <token>` header — `401` if missing or malformed
 2. Verifies the JWT (RS256) against JWKS fetched once at startup from `IDP_ISS/oauth2/jwks` — `401` on unknown `kid`. Because the fetch happens in the middleware constructor, the IDP must be reachable when the server boots (unless `WITH_MIDDLEWARE=false`)
 3. Checks `issuer` against `IDP_ISS`; audience verification is intentionally disabled (`verify_aud: False`) because the IDP does not populate `aud` for this flow
-4. Stores a `SecurityContext(token, user_name)` (user name from the `user_name` claim, configured in `server.py`) in a thread-local via `LocalThreadSecurityContextResolver`
+4. Stores a `SecurityContext(token, user_name)` (user name from the `user_name` claim, configured in `server.py`) in a `ContextVar` via `ContextVarSecurityContextResolver`
 
 Retrieve the current context in downstream code via an injected `SecurityContextResolver` → `get_security_context()`. `BudgetExpenseAnalysisService` reads `user_name` from it to scope every projection query to the caller.
 
@@ -104,7 +104,8 @@ Retrieve the current context in downstream code via an injected `SecurityContext
 
 When events are missed (e.g. a consumer/broker outage) or you simply want to reimport, `POST /api/analytic/budget/expense/reindex` rebuilds the **calling user's** projection over a year range. This is the one place `analytic-api` calls `budget-api` — it is not on the read path.
 
-- **`RestBudgetExpenseSource`** (`src/app/analytic/adapter/rest/source.py`) — pulls the user's expenses from `budget-api`'s `PUT /api/budget/expense` per (year, month), propagating the caller's bearer token. The token and user name are captured once on the request thread before fanning out to a small `ThreadPoolExecutor` (the security context is a thread-local). The REST response carries full tag `key`+`value`, so the projection is fully repopulated.
+- **`RestBudgetExpenseSource`** (`src/app/analytic/adapter/rest/source.py`) — pulls the user's expenses from `budget-api`'s `PUT /api/budget/expense` per (year, month), propagating the caller's bearer token. The token and user name are captured once before fanning out to a small `ThreadPoolExecutor`, whose threads do not get the request's security context. The REST response carries full tag `key`+`value`, so the projection is fully repopulated.
+- The handler is a plain `def`, so FastAPI runs it on a worker thread. A reindex blocks for as long as it takes; as an `async def` it would hold the event loop, `/health` would stop answering and Kubernetes would kill the pod halfway.
 - **`ExpenseReindexService`** (`src/app/analytic/domain/reindex.py`) — fetches and `repository.save`s each expense, returning the count. It is **upsert-only**: it fills gaps from missed `CREATE`/`UPDATE` events but does **not** remove rows whose `DELETE` was missed (those linger until re-touched). Scope is per-user — `budget-api` has no cross-user query, so an all-users reindex would need new `budget-api` work.
 
 ### Database schema
