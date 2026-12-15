@@ -73,7 +73,7 @@ async def budget_expense_total_by_year(
     "/api/analytic/budget/expense/reindex"
 )
 @inject
-async def reindex_budget_expense(
+def reindex_budget_expense(
     representation: ReindexRequestRepresentation,
     reindex_service: Annotated[
         ExpenseReindexService,
@@ -82,6 +82,8 @@ async def reindex_budget_expense(
         ),
     ],
 ) -> ReindexResponseRepresentation:
+    # a plain def, so FastAPI runs it on a worker thread: a reindex blocks for as long
+    # as it takes, and on the event loop it would stop /health and every other request
     imported = reindex_service.reindex(
         representation.from_year, representation.to_year
     )

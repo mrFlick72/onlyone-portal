@@ -19,8 +19,8 @@ class RestBudgetExpenseSource(BudgetExpenseSource):
     """Pulls the current user's expenses from budget-api, propagating their JWT.
 
     `budget-api`'s expense endpoint is queried per (year, month); the caller's
-    token and user name are captured once on the request thread (the security
-    context lives in a thread-local) before fanning out to the pool.
+    token and user name are captured once, before fanning out to the pool, whose
+    threads do not get the request's security context.
 
     `transport` is a seam for tests; production passes none (plain httpx)."""
 
