@@ -32,6 +32,7 @@ const DailyBudgetExpenseRow: React.FC<DailyBudgetExpenseRowProps> = ({ key, dail
                 <Button onClick={() => openDeleteBudgetExpensePopUp(dailyBudgetExpense)}><Delete /> {actions.delete}</Button>
             </ButtonGroup>
         </TableCell>
+        <TableCell></TableCell>
     </TableRow>
 
 }

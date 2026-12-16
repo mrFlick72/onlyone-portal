@@ -98,9 +98,9 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
         })
     }, [])
 
-    const makeNewBudgetExpensePopUpOpen = useCallback(() => {
+    const makeNewBudgetExpensePopUpOpen = useCallback((date: Moment) => {
         setId("")
-        setDate(moment())
+        setDate(date)
         setAmount("0.00")
         setNote("")
         setSearchTags([])
@@ -282,7 +282,7 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                 <Menu messages={configMap.searchTags(messageRegistry).menuMessages} navBarItems={navBarItems}>
                     <OpenPopUpMenuItem
                         icon={<LocalGroceryStore />}
-                        openPopupHandler={makeNewBudgetExpensePopUpOpen}
+                        openPopupHandler={() => makeNewBudgetExpensePopUpOpen(moment())}
                         text={configMap.budgetExpense(messageRegistry).menuMessages.insertBudgetModal}
                     />
 
@@ -306,6 +306,7 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                         <TabPanel value={tabPanel} index={0}>
                             <SpentBudgetContent
                                 spentBudget={spentBudget}
+                                openNewBudgetExpensePopUp={(date) => makeNewBudgetExpensePopUpOpen(moment(date, FormDateFormatPattern))}
                                 openUpdateBudgetExpensePopUp={makeUpdateBudgetExpensePopUpOpen}
                                 openDeleteBudgetExpensePopUp={makeDeleteBudgetExpensePopUpOpen}
                                 openUploadAttachmentPopUp={makeUploadAttachmentPopUpOpen}
@@ -318,6 +319,7 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                                         details: common.table.details
                                     },
                                     totalLabel: common.totalLabel,
+                                    addExpenseLabel: budgetExpenseMessages.menuMessages.insertBudgetModal,
                                     actions: {
                                         edit: common.action.edit,
                                         attach: common.action.attach,

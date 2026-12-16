@@ -130,6 +130,7 @@ export type BudgetRevenueTableMessageBundle = {
 export type SpentBudgetContentMessageBundle = {
     headers: { date: string; amount: string; note: string; type: string; details: string };
     totalLabel: string;
+    addExpenseLabel: string;
     actions: BudgetActionsMessageBundle;
 };
 
