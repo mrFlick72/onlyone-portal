@@ -7,13 +7,14 @@ import { SpentBudgetContentMessageBundle } from "../../../messages/MessageBundle
 
 type SpentBudgetContentProps = {
     spentBudget: SpentBudget
+    openNewBudgetExpensePopUp: (date: string) => void,
     openUpdateBudgetExpensePopUp: (budgetExpense: SavedBudgetExpense) => void,
     openDeleteBudgetExpensePopUp: (budgetExpense: BudgetExpense) => void,
     openUploadAttachmentPopUp: (budgetExpense: BudgetExpense) => void,
     messages: SpentBudgetContentMessageBundle
 }
 
-const SpentBudgetContent: React.FC<SpentBudgetContentProps> = ({ spentBudget, openUpdateBudgetExpensePopUp, openDeleteBudgetExpensePopUp, openUploadAttachmentPopUp, messages }) => {
+const SpentBudgetContent: React.FC<SpentBudgetContentProps> = ({ spentBudget, openNewBudgetExpensePopUp, openUpdateBudgetExpensePopUp, openDeleteBudgetExpensePopUp, openUploadAttachmentPopUp, messages }) => {
     const tableContent: React.ReactNode[] = [];
     const dailyBudgetExpenseRepresentationList = spentBudget.dailyBudgetExpenseRepresentationList || []
 
@@ -22,7 +23,9 @@ const SpentBudgetContent: React.FC<SpentBudgetContentProps> = ({ spentBudget, op
         tableContent.push(<DailyBudgetExpenseHeader key={"H-" + dailyBudgetHeaderIndex}
             date={dailySpentBudget.date}
             totalLabel={messages.totalLabel}
-            total={dailySpentBudget.total} />)
+            total={dailySpentBudget.total}
+            addExpenseLabel={messages.addExpenseLabel}
+            openNewBudgetExpensePopUp={openNewBudgetExpensePopUp} />)
 
         dailySpentBudget.budgetExpenseRepresentationList.forEach((budgetExpenseRepresentation, dailyBudgetColumnIndex) => {
             tableContent.push(<DailyBudgetExpenseRow key={"C-" + dailyBudgetHeaderIndex + "-" + dailyBudgetColumnIndex}
@@ -50,13 +53,14 @@ const SpentBudgetContent: React.FC<SpentBudgetContentProps> = ({ spentBudget, op
                     <TableCell>{messages.headers.note}</TableCell>
                     <TableCell>{messages.headers.type}</TableCell>
                     <TableCell>{messages.headers.details}</TableCell>
+                    <TableCell />
                 </TableRow>
             </TableHead>
             <TableBody>
                 {tableContent}
 
                 <TableRow>
-                    <TableCell>{messages.totalLabel}</TableCell><TableCell /><TableCell /><TableCell /><TableCell align="right">{spentBudget.total}</TableCell>
+                    <TableCell>{messages.totalLabel}</TableCell><TableCell /><TableCell /><TableCell /><TableCell align="right">{spentBudget.total}</TableCell><TableCell />
                 </TableRow>
             </TableBody>
         </Table>
