@@ -141,7 +141,12 @@ export class OnlyonePortalPagesConfigMap {
 
             tabs: {
                 dailyView: getMessageFor(bundle, "budgetExpensePage.tabs.dailyView"),
-                byTagsView: getMessageFor(bundle, "budgetExpensePage.tabs.byTagsView")
+                byTagsView: getMessageFor(bundle, "budgetExpensePage.tabs.byTagsView"),
+                analyticView: getMessageFor(bundle, "budgetExpensePage.tabs.analyticView")
+            },
+
+            analyticView: {
+                empty: getMessageFor(bundle, "budgetExpensePage.analyticView.empty")
             },
 
             newBudgetExpenseModal: {
