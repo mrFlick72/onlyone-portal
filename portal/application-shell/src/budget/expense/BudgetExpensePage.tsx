@@ -19,6 +19,7 @@ import SaveBudgetExpensePopUp from "./popup/SaveBudgetExpensePopUp"
 import SpentBudgetContent from "./budget/SpentBudgetContent"
 import DeleteBudgetExpenseConfirmationPopUp from "./popup/DeleteBudgetExpenseConfirmationPopUp"
 import TotalBySearchTags from "./budget/TotalBySearchTags"
+import TotalBySearchTagsPieChart from "./budget/TotalBySearchTagsPieChart"
 import SpentBudgetTotalBanner from "./budget/SpentBudgetTotalBanner"
 import SearchBudgetExpensePopUp from "./popup/SearchBudgetExpensePopUp"
 import UploadAttachmentPopUp from "../attachment/UploadAttachmentPopUp"
@@ -301,6 +302,7 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                     >
                         <Tab value={0} label={budgetExpenseMessages.tabs.dailyView} />
                         <Tab value={1} label={budgetExpenseMessages.tabs.byTagsView} />
+                        <Tab value={2} label={budgetExpenseMessages.tabs.analyticView} />
                     </Tabs>
                     <Box sx={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
                         <TabPanel value={tabPanel} index={0}>
@@ -332,6 +334,12 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                             <TotalBySearchTags
                                 totals={spentBudget.totalDetailList || []}
                                 messages={{ category: common.table.category, total: common.table.total }} />
+                        </TabPanel>
+                        <TabPanel value={tabPanel} index={2}>
+                            {/* Mounted only when visible: the chart cannot measure itself inside a hidden panel. */}
+                            {tabPanel === 2 && <TotalBySearchTagsPieChart
+                                totals={spentBudget.totalDetailList || []}
+                                messages={budgetExpenseMessages.analyticView} />}
                         </TabPanel>
                     </Box>
                 </Container>

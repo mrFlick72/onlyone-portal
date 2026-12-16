@@ -25,6 +25,9 @@ budgetExpensePage:
   tabs:
     dailyView: "Daily View"
     byTagsView: "By Tags View"
+    analyticView: "Analytic View"
+  analyticView:
+    empty: "No expenses in this month"
   newBudgetExpense:
     popup:
       title: "Save a Budget Expense"
