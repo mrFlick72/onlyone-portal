@@ -197,7 +197,7 @@ export type BudgetExpensePageMessageBundle = {
 };
 
 export type BudgetRevenuePageMessageBundle = {
-    menuMessages: MenuMessageBundle & { changeYearModal: string; searchTags: string };
+    menuMessages: MenuMessageBundle & { newBudgetRevenue: string; changeYearModal: string; searchTags: string };
     deleteModal: WithId<DeleteModalMessageBundle>;
     saveBudgetRevenueModal: WithId<SaveModalMessageBundle>;
     changeYearModal: WithId<SaveModalMessageBundle>;

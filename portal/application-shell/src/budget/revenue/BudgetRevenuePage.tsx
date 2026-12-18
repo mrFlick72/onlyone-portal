@@ -162,7 +162,7 @@ const BudgetRevenuePage: React.FC<BudgetRevenuePageProps> = ({ messageRegistry }
 
                 <OpenPopUpMenuItem icon={<Money />}
                     openPopupHandler={makeSaveBudgetRevenuePopUpOpen}
-                    text={configMap.budgetExpense(messageRegistry).menuMessages.insertBudgetModal} />
+                    text={configMap.budgetRevenue(messageRegistry).menuMessages.newBudgetRevenue} />
 
                 <OpenPopUpMenuItem icon={<Search />}
                     openPopupHandler={makeRevenueSearchPopUpOpen}

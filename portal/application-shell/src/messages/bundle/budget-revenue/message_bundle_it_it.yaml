@@ -7,6 +7,7 @@ menu:
 
 budgetRevenuePage:
   menu:
+    newBudgetRevenue: "Nuova entrata"
     changeYear: "Cerca"
     searchTags: "Gestione tag"
   newBudgetRevenueModal:
