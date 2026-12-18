@@ -190,6 +190,7 @@ export class OnlyonePortalPagesConfigMap {
         return {
             menuMessages: {
                 ...baseMenuMessages(bundle),
+                newBudgetRevenue: getMessageFor(bundle, "budgetRevenuePage.menu.newBudgetRevenue"),
                 changeYearModal: getMessageFor(bundle, "budgetRevenuePage.menu.changeYear"),
                 searchTags: getMessageFor(bundle, "budgetRevenuePage.menu.searchTags")
             },

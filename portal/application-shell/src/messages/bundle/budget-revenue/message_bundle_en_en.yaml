@@ -7,10 +7,11 @@ menu:
 
 budgetRevenuePage:
   menu:
+    newBudgetRevenue: "New Budget Revenue"
     changeYear: "Search"
     searchTags: "Manage tags"
   newBudgetRevenueModal:
-    title: "Save a Revenue Expense"
+    title: "Save a Budget Revenue"
   changeYear:
     popup:
       title: "Search"
