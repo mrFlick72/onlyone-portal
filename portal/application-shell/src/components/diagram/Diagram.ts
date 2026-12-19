@@ -36,13 +36,15 @@ const CATEGORY_COLORS = [
     ...BASE_COLORS.map((color) => lighten(color, 0.5)),
 ]
 
+/** Gives each item its own colour, keeping the given order: for ordered data such as years. */
+export const withDistinctColors = (items: Omit<DiagramItem, "color">[]): DiagramItem[] =>
+    items.map((item, index) => ({ ...item, color: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }))
+
 /**
  * For categories (search tags, not years): biggest first, ties by label, one colour each,
  * so the pie and the histogram show the same category in the same colour.
  */
 export const toCategoryItems = (items: Omit<DiagramItem, "color">[]): DiagramItem[] =>
-    [...items]
-        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
-        .map((item, index) => ({ ...item, color: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }))
+    withDistinctColors([...items].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)))
 
 export const formatDiagramValue = (value: number | null): string => value === null ? "" : value.toFixed(2)
