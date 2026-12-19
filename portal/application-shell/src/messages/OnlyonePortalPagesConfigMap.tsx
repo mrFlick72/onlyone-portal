@@ -96,6 +96,9 @@ export class OnlyonePortalPagesConfigMap {
                 type: getMessageFor(bundle, "common.diagram.type"),
                 pie: getMessageFor(bundle, "common.diagram.pie"),
                 histogram: getMessageFor(bundle, "common.diagram.histogram"),
+                orientation: getMessageFor(bundle, "common.diagram.orientation"),
+                horizontal: getMessageFor(bundle, "common.diagram.horizontal"),
+                vertical: getMessageFor(bundle, "common.diagram.vertical"),
             },
         }
     }

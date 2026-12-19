@@ -10,7 +10,6 @@ import FormSelect, { SelectOption } from "../components/form/FormSelect"
 import FormInputTextField from "../components/form/FormInputTextField"
 import type { Month } from "../time/months"
 import { findTotalByTag, findTotalByYear, reindexBudgetExpense, TagTotal, YearTotal } from "./domain/AnalyticRepository"
-import BarDiagram from "../components/diagram/BarDiagram"
 import SwitchableDiagram from "../components/diagram/SwitchableDiagram"
 import { DiagramError, toCategoryItems, withDistinctColors } from "../components/diagram/Diagram"
 
@@ -229,14 +228,15 @@ const AnalyticsDashboardPage: React.FC<AnalyticsDashboardPageProps> = ({ message
                             </Box>
                         </Box>
                         {invalidYearRange && <Alert severity="warning" sx={{ mb: 2 }}>{messages.filters.invalidYearRange}</Alert>}
-                        <BarDiagram
+                        <SwitchableDiagram
+                            types={["histogram"]}
                             items={withDistinctColors(yearTotals.map((item) => ({ key: String(item.year), label: String(item.year), value: Number(item.total) })))}
-                            layout="horizontal"
                             seriesLabel={messages.charts.totalByYearTitle}
                             height={400}
                             loading={yearTotalsLoading}
                             error={diagramError(yearTotalsError, () => setYearTotalsRetryToken((token) => token + 1))}
-                            messages={diagramMessages} />
+                            messages={diagramMessages}
+                            switchMessages={common.diagram} />
                     </Paper>
 
                     <Paper sx={{ p: 3, mt: 4 }}>

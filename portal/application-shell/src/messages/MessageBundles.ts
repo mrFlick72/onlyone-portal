@@ -104,8 +104,11 @@ export type TodoStatusMessageBundle = Record<TodoStatus, string>;
 
 export type SearchTagsTableMessageBundle = { description: string; operation: string; actions: { edit: string; delete: string } };
 export type TotalBySearchTagsMessageBundle = { category: string; total: string };
-/** Labels of the pie / histogram toggle of a switchable diagram. */
-export type DiagramSwitchMessageBundle = { type: string; pie: string; histogram: string };
+/** Labels of the pie / histogram toggle and of the histogram's horizontal / vertical toggle of a switchable diagram. */
+export type DiagramSwitchMessageBundle = {
+    type: string; pie: string; histogram: string;
+    orientation: string; horizontal: string; vertical: string;
+};
 
 export type PlanListRowActionsMessageBundle = { open: string; delete: string };
 export type TodoRowActionsMessageBundle = { changeStatus: string; edit: string; delete: string };
