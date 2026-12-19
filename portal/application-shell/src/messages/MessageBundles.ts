@@ -104,7 +104,8 @@ export type TodoStatusMessageBundle = Record<TodoStatus, string>;
 
 export type SearchTagsTableMessageBundle = { description: string; operation: string; actions: { edit: string; delete: string } };
 export type TotalBySearchTagsMessageBundle = { category: string; total: string };
-export type TotalBySearchTagsPieChartMessageBundle = { empty: string };
+/** Labels of the pie / histogram toggle of a switchable diagram. */
+export type DiagramSwitchMessageBundle = { type: string; pie: string; histogram: string };
 
 export type PlanListRowActionsMessageBundle = { open: string; delete: string };
 export type TodoRowActionsMessageBundle = { changeStatus: string; edit: string; delete: string };
@@ -173,6 +174,7 @@ export type CommonMessageBundle = {
     form: { date: string; amount: string; note: string; searchTags: string; title: string; content: string };
     totalLabel: string;
     nav: { budget: string; revenue: string; plans: string; account: string };
+    diagram: DiagramSwitchMessageBundle;
 };
 
 export type HomePageMessageBundle = {
@@ -189,7 +191,7 @@ export type BudgetExpensePageMessageBundle = {
     };
     cards: { dailyDetails: string; totalByCategories: string };
     tabs: { dailyView: string; byTagsView: string; analyticView: string };
-    analyticView: TotalBySearchTagsPieChartMessageBundle;
+    analyticView: { empty: string };
     newBudgetExpenseModal: WithId<SaveModalMessageBundle>;
     searchFilterModal: WithId<SaveModalMessageBundle>;
     deleteModal: WithId<DeleteModalMessageBundle>;

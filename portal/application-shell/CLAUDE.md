@@ -23,6 +23,7 @@ Use the local `typescript-expert`, `typescript-react-reviewer`, or `vercel-react
 | Auth | OAuth2 PKCE against vauthenticator; token introspection via `jose` 6 |
 | Date handling | `moment` 2.30 with `@date-io/moment` for the MUI date pickers |
 | Forms | `react-imask`, `react-number-format`, `react-select` |
+| Diagrams | `@mui/x-charts` (`PieChart`, `BarChart`), wrapped by the shared components in `components/diagram/` |
 | Messages | YAML bundles (`en_en` + `it_it`) compiled in at build time via `@modyfi/vite-plugin-yaml`; no runtime i18n library |
 | Tests | None configured (no test runner, no test scripts, no test deps). Behaviour is verified through `portal/e2e/ai/` Playwright MCP scenarios. |
 
@@ -95,7 +96,7 @@ src/
     scheduled-expense/ # Recurring-expense templates: list (open/pause-resume/delete) + create/edit page
   plan/             # Plan and todo management, including todo status transitions
   analytics/        # Budget expense analytics dashboard (charts + reindex)
-  components/       # Shared UI: Menu, form inputs, layout helpers
+  components/       # Shared UI: Menu, form inputs, layout helpers, diagrams
   messages/         # YAML message bundles (en_en + it_it) loaded at build time; no runtime i18n library
     bundle/         # Per-feature message_bundle_<lang>.yaml files
   theme/            # MUI theme configuration
@@ -168,9 +169,20 @@ The plan feature lives in `src/plan/` and calls the plan API through `plan/domai
 The analytics feature lives in `src/analytics/` and calls `analytic-api` through `analytics/domain/AnalyticRepository.ts` using `ANALYTIC_API_BASE_URL`.
 
 - `analytics/index.tsx` is the Vite entry; it calls `authenticationChecker()` and mounts `AnalyticsApp` → `AnalyticsDashboardPage`. Reachable via `components/menu/AnalyticsPageMenuItem.tsx` (the `Analytics` nav item) and the home page tile.
-- `AnalyticsDashboardPage` renders two `AnalyticBarChart`s (`@mui/x-charts`): **total by tag** (`findTotalByTag` → `PUT …/total-by-tag`, filtered by year + optional month + tags) and **total by year** (`findTotalByYear` → `PUT …/total-by-year`, over a year range + optional tag). Tag filters send tag **keys** (`SearchTag.key`); bars are labelled by tag **value**. Each chart owns loading/error/empty state and a retry token.
+- `AnalyticsDashboardPage` renders two diagrams from `components/diagram/` (see "Diagrams"): **total by tag** as a `SwitchableDiagram` (histogram by default) (`findTotalByTag` → `PUT …/total-by-tag`, filtered by year + optional month + tags) and **total by year** (`findTotalByYear` → `PUT …/total-by-year`, over a year range + optional tag) as a `BarDiagram`, kept in year order. Tag filters send tag **keys** (`SearchTag.key`); bars are labelled by tag **value**. Each diagram gets its own loading flag, `DiagramError` (error message + retry handler) and retry token from the page.
 - **Reindex/recovery**: a "Reindex data" section calls `reindexBudgetExpense` → `POST …/reindex` `{fromYear, toYear}` to rebuild the user's projection from budget-api when events were missed. It reuses the year-range validation (max 20 years), shows a spinner + disabled button while running, reports the result via a `Snackbar`, and on success bumps both charts' retry tokens to reload. This is the only mutating call on the page.
 - Label strings come from `messages/bundle/analytics/message_bundle_{en_en,it_it}.yaml`, mapped in `OnlyonePortalPagesConfigMap.analytics()`; the `AnalyticsPageMessageBundle` type in `MessageBundles.ts` keeps producer and consumer in sync (includes the `reindex` group).
+
+### Diagrams
+
+Every analytics diagram is built from the shared components in `src/components/diagram/`; feature code does not import `@mui/x-charts` directly.
+
+- `Diagram.ts`: `DiagramItem` (`{key, label, value, color?}`), `DiagramProps` (items, `messages.empty`, optional `height`, `loading`, `error`), `DiagramError` (`{message, retryLabel, retryHandler}`, shown as an alert with a retry button in place of the diagram), and `toCategoryItems`, which sorts categories biggest first (ties by label) and gives each one a colour from a palette chosen for colour-vision deficiencies. Use it for categories such as search tags, not for ordered data such as years.
+- `PieDiagram`, `BarDiagram`: one chart each. `BarDiagram` takes an optional `seriesLabel` (legend + tooltip) and colours each bar with its item's `color` when every item has one, otherwise uses the series colour.
+- `SwitchableDiagram`: the same items as a pie or a histogram, with a `ToggleButtonGroup` to switch; `defaultType` is `"pie"` unless set. The choice is local state, not persisted.
+- Toggle labels are shared in the `common` bundle (`common.diagram.{type,pie,histogram}` → `CommonMessageBundle.diagram`).
+
+Used by `AnalyticsDashboardPage` (see "Analytics") and by the **Analytic View** tab of `BudgetExpensePage`, which shows the month's `spentBudget.totalDetailList` (from budget-api, not analytic-api) as a `SwitchableDiagram` defaulting to pie. That tab mounts the diagram only while it is visible, because the chart cannot measure itself inside a hidden panel.
 
 ### Authentication Pattern
 

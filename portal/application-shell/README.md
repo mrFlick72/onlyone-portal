@@ -73,7 +73,7 @@ src/
   account/     account detail page and repository
   budget/      expense, revenue, search tags, attachments
   plan/        plan list/detail pages, todo dialogs, status transitions
-  components/  shared menu, form, and layout helpers
+  components/  shared menu, form, layout and diagram helpers
   config/      environment-backed ApplicationConfig
   messages/    hardcoded English message bundle
   theme/       Material UI theme

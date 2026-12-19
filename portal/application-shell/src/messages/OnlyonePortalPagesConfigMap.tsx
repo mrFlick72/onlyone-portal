@@ -92,6 +92,11 @@ export class OnlyonePortalPagesConfigMap {
                 plans: getMessageFor(bundle, "common.nav.plans"),
                 account: getMessageFor(bundle, "common.nav.account"),
             },
+            diagram: {
+                type: getMessageFor(bundle, "common.diagram.type"),
+                pie: getMessageFor(bundle, "common.diagram.pie"),
+                histogram: getMessageFor(bundle, "common.diagram.histogram"),
+            },
         }
     }
 

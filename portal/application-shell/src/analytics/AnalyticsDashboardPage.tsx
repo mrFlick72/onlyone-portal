@@ -10,7 +10,9 @@ import FormSelect, { SelectOption } from "../components/form/FormSelect"
 import FormInputTextField from "../components/form/FormInputTextField"
 import type { Month } from "../time/months"
 import { findTotalByTag, findTotalByYear, reindexBudgetExpense, TagTotal, YearTotal } from "./domain/AnalyticRepository"
-import AnalyticBarChart from "./charts/AnalyticBarChart"
+import BarDiagram from "../components/diagram/BarDiagram"
+import SwitchableDiagram from "../components/diagram/SwitchableDiagram"
+import { DiagramError, toCategoryItems } from "../components/diagram/Diagram"
 
 const MAX_YEAR_RANGE_SIZE = 20
 
@@ -25,6 +27,7 @@ function isValidYear(year: string): boolean {
 const AnalyticsDashboardPage: React.FC<AnalyticsDashboardPageProps> = ({ messageRegistry }) => {
     const configMap = new OnlyonePortalPagesConfigMap()
     const messages = configMap.analytics(messageRegistry)
+    const common = configMap.common(messageRegistry)
     const currentYear = new Date().getFullYear()
 
     const [monthRegistry, setMonthRegistry] = useState<Month[]>([])
@@ -122,11 +125,9 @@ const AnalyticsDashboardPage: React.FC<AnalyticsDashboardPageProps> = ({ message
     const tagOptions = searchTagRegistry.map((tag) => ({ value: tag.key, label: tag.value }))
     const singleTagOptions = [{ value: "", label: messages.filters.allTags }, ...tagOptions]
 
-    const chartStateMessages = {
-        empty: messages.states.empty,
-        error: messages.states.error,
-        retry: messages.states.retry,
-    }
+    const diagramMessages = { empty: messages.states.empty }
+    const diagramError = (failed: boolean, retry: () => void): DiagramError | undefined =>
+        failed ? { message: messages.states.error, retryLabel: messages.states.retry, retryHandler: retry } : undefined
 
     const reindexInvalidYearRange = isValidYear(reindexFromYear) && isValidYear(reindexToYear) &&
         (Number(reindexFromYear) > Number(reindexToYear) || Number(reindexToYear) - Number(reindexFromYear) + 1 > MAX_YEAR_RANGE_SIZE)
@@ -186,14 +187,15 @@ const AnalyticsDashboardPage: React.FC<AnalyticsDashboardPageProps> = ({ message
                                         setSelectedTags(options ? [...options] : [])} />
                             </Box>
                         </Box>
-                        <AnalyticBarChart
-                            labels={tagTotals.map((item) => item.tag)}
-                            values={tagTotals.map((item) => Number(item.total))}
+                        <SwitchableDiagram
+                            defaultType="histogram"
+                            items={toCategoryItems(tagTotals.map((item) => ({ key: item.tag, label: item.tag, value: Number(item.total) })))}
                             seriesLabel={messages.charts.totalByTagTitle}
+                            height={400}
                             loading={tagTotalsLoading}
-                            error={tagTotalsError}
-                            messages={chartStateMessages}
-                            retryHandler={() => setTagTotalsRetryToken((token) => token + 1)} />
+                            error={diagramError(tagTotalsError, () => setTagTotalsRetryToken((token) => token + 1))}
+                            messages={diagramMessages}
+                            switchMessages={common.diagram} />
                     </Paper>
 
                     <Paper sx={{ p: 3 }}>
@@ -227,14 +229,13 @@ const AnalyticsDashboardPage: React.FC<AnalyticsDashboardPageProps> = ({ message
                             </Box>
                         </Box>
                         {invalidYearRange && <Alert severity="warning" sx={{ mb: 2 }}>{messages.filters.invalidYearRange}</Alert>}
-                        <AnalyticBarChart
-                            labels={yearTotals.map((item) => String(item.year))}
-                            values={yearTotals.map((item) => Number(item.total))}
+                        <BarDiagram
+                            items={yearTotals.map((item) => ({ key: String(item.year), label: String(item.year), value: Number(item.total) }))}
                             seriesLabel={messages.charts.totalByYearTitle}
+                            height={400}
                             loading={yearTotalsLoading}
-                            error={yearTotalsError}
-                            messages={chartStateMessages}
-                            retryHandler={() => setYearTotalsRetryToken((token) => token + 1)} />
+                            error={diagramError(yearTotalsError, () => setYearTotalsRetryToken((token) => token + 1))}
+                            messages={diagramMessages} />
                     </Paper>
 
                     <Paper sx={{ p: 3, mt: 4 }}>

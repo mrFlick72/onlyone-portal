@@ -43,3 +43,7 @@ common:
     revenue: "Revenue"
     plans: "Plans"
     account: "Account"
+  diagram:
+    type: "Chart type"
+    pie: "Pie chart"
+    histogram: "Histogram"
