@@ -19,7 +19,8 @@ import SaveBudgetExpensePopUp from "./popup/SaveBudgetExpensePopUp"
 import SpentBudgetContent from "./budget/SpentBudgetContent"
 import DeleteBudgetExpenseConfirmationPopUp from "./popup/DeleteBudgetExpenseConfirmationPopUp"
 import TotalBySearchTags from "./budget/TotalBySearchTags"
-import TotalBySearchTagsPieChart from "./budget/TotalBySearchTagsPieChart"
+import SwitchableDiagram from "../../components/diagram/SwitchableDiagram"
+import { toCategoryItems } from "../../components/diagram/Diagram"
 import SpentBudgetTotalBanner from "./budget/SpentBudgetTotalBanner"
 import SearchBudgetExpensePopUp from "./popup/SearchBudgetExpensePopUp"
 import UploadAttachmentPopUp from "../attachment/UploadAttachmentPopUp"
@@ -337,9 +338,16 @@ const BudgetExpensePage: React.FC<BudgetExpensePageProps> = ({ messageRegistry }
                         </TabPanel>
                         <TabPanel value={tabPanel} index={2}>
                             {/* Mounted only when visible: the chart cannot measure itself inside a hidden panel. */}
-                            {tabPanel === 2 && <TotalBySearchTagsPieChart
-                                totals={spentBudget.totalDetailList || []}
-                                messages={budgetExpenseMessages.analyticView} />}
+                            {tabPanel === 2 && <Box sx={{ maxWidth: 720, mx: "auto", py: 2 }}>
+                                <SwitchableDiagram
+                                    items={toCategoryItems((spentBudget.totalDetailList || []).map((total) => ({
+                                        key: total.searchTagKey,
+                                        label: total.searchTagValue,
+                                        value: Number(total.total),
+                                    })))}
+                                    messages={budgetExpenseMessages.analyticView}
+                                    switchMessages={common.diagram} />
+                            </Box>}
                         </TabPanel>
                     </Box>
                 </Container>

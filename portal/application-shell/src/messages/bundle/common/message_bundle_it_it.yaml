@@ -43,3 +43,7 @@ common:
     revenue: "Entrate"
     plans: "Piani"
     account: "Account"
+  diagram:
+    type: "Tipo di grafico"
+    pie: "Grafico a torta"
+    histogram: "Istogramma"
