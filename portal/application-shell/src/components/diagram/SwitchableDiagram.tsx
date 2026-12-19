@@ -40,7 +40,8 @@ const SwitchableDiagram: React.FC<SwitchableDiagramProps> = ({ defaultType = "pi
         </Box>
         {type === "pie"
             ? <PieDiagram {...diagramProps} />
-            : <BarDiagram {...diagramProps} seriesLabel={seriesLabel} />}
+            // Horizontal: the items are categories, whose long labels overlap under vertical bars.
+            : <BarDiagram {...diagramProps} seriesLabel={seriesLabel} layout="horizontal" />}
     </Box>
 }
 
