@@ -47,3 +47,6 @@ common:
     type: "Chart type"
     pie: "Pie chart"
     histogram: "Histogram"
+    orientation: "Bar orientation"
+    horizontal: "Horizontal bars"
+    vertical: "Vertical bars"

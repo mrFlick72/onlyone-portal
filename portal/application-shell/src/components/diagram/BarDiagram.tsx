@@ -3,6 +3,8 @@ import { BarChart } from "@mui/x-charts/BarChart"
 import { DEFAULT_DIAGRAM_HEIGHT, DiagramProps, formatDiagramValue } from "./Diagram"
 import DiagramErrorAlert from "./DiagramErrorAlert"
 
+export type BarLayout = "vertical" | "horizontal"
+
 type BarDiagramProps = DiagramProps & {
     /** Shown in the legend and the tooltip; no legend when missing. */
     seriesLabel?: string
@@ -10,7 +12,7 @@ type BarDiagramProps = DiagramProps & {
      * "horizontal" puts the labels on the left, one per row, so long ones (search tags) never overlap;
      * "vertical" (default) suits only short labels.
      */
-    layout?: "vertical" | "horizontal"
+    layout?: BarLayout
 }
 
 // Room per bar in the horizontal layout, so the chart grows with the number of labels instead of squeezing them.

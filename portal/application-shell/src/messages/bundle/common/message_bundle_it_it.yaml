@@ -47,3 +47,6 @@ common:
     type: "Tipo di grafico"
     pie: "Grafico a torta"
     histogram: "Istogramma"
+    orientation: "Orientamento delle barre"
+    horizontal: "Barre orizzontali"
+    vertical: "Barre verticali"
