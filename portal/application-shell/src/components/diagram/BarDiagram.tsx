@@ -8,7 +8,7 @@ type BarDiagramProps = DiagramProps & {
     seriesLabel?: string
     /**
      * "horizontal" puts the labels on the left, one per row, so long ones (search tags) never overlap;
-     * "vertical" (default) suits short, ordered labels such as years.
+     * "vertical" (default) suits only short labels.
      */
     layout?: "vertical" | "horizontal"
 }
