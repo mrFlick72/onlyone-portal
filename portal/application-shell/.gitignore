@@ -9,3 +9,4 @@ target/
 iac/**/.terraform/
 iac/**/.terraform.lock.hcl
 dist
+!src/package-lock.json
