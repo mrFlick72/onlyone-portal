@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]],
   use: {
     ...devices['Desktop Chrome'],
+    locale: 'en-US', // the shell's English message bundle, which the steps' texts rely on
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
