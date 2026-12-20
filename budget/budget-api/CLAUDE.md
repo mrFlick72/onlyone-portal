@@ -168,9 +168,11 @@ For attachments, ownership is enforced inside the composite adapter and the meta
 `RistrettoCachedSearchTagRepository` caches `GetAllTags` per user under key
 `search_tags_user_<userName>_scope_<scope>`. budget-api now looks up **two** scopes — `expense` (expense tagging) and
 `revenue` (revenue tagging) — each with its own cache instance and key suffix, so they never collide. There is no
-invalidation on writes from `tag-api` — entries live until Ristretto evicts them or the process restarts. If you need
-fresh tag data immediately after a tag mutation, depend on `rest.NewRestSearchTagRepository` directly instead of the
-cached wiring constructors.
+invalidation on writes from `tag-api`: entries live for the cache TTL (1 minute) or until Ristretto evicts them. A key
+missing from the cached catalog makes `GetTagBy` refetch the catalog from tag-api once before resolving to UNKNOWN, so
+a tag created moments ago resolves at once; a marker key (`search_tags_refetched_on_miss_user_<userName>_scope_<scope>`)
+limits those refetches to one per user and scope every `missRefetchInterval` (2 s), so expenses carrying deleted tags
+can't turn every read into a tag-api call. A renamed tag still shows its old value until the TTL expires.
 
 Both expense and revenue store tag **keys** only and resolve each key to its current value from tag-api on read, so
 `RestSearchTagRepository` fetches `GET /api/tags/scope/<scope>` rather than the unscoped `GET /api/tags`. Each scope
