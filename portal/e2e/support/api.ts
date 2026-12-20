@@ -113,6 +113,11 @@ export class ApiClient {
     return created!.id;
   }
 
+  /** Deletes a Budget Expense by id. */
+  async deleteExpense(id: string): Promise<void> {
+    await this.send('DELETE', `${env.budgetApiUrl}/api/budget/expense/${id}`);
+  }
+
   /** Creates a Revenue (dated today unless given) and returns its id; the POST itself answers no body. */
   async createRevenue(revenue: {
     date?: string;
