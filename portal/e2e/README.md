@@ -1,0 +1,64 @@
+# onlyone-portal e2e
+
+The end-to-end acceptance suite (playwright-bdd on `@playwright/test`) that validates the Application Shell and the
+backend contexts it consumes against the kind QA environment. Vocabulary (E2E Account, Section, Purge, Scenario):
+[CONTEXT.md](CONTEXT.md); why every context purges its own data: [ADR 0001](docs/adr/0001-per-user-purge-in-each-context.md).
+
+## Prerequisites
+
+- The kind QA environment is up and its host names (`qa.onlyone-portal.com`, `api.vauthenticator.com`, ...) resolve.
+- `kubectl` with the `kind-kind` context, `go`, [`uv`](https://docs.astral.sh/uv/), `ss`, Node.js 20.18+.
+- Nothing listening on local ports **4566** and **5432** (a local localstack/postgres): the Purge port-forwards QA's
+  localstack and Postgres there, and refuses to start if the ports are taken.
+- An E2E Account in QA's identity provider, with MFA disabled.
+
+## Run
+
+```sh
+cp .env.example .env   # then fill E2E_USERNAME / E2E_PASSWORD
+npm ci
+npx playwright install chromium
+npm test                                    # every project
+npm test -- --project auth --project login  # only the Login scenario
+npm run test:unit                           # harness unit tests, no cluster needed
+```
+
+Reports: `playwright-report/index.html` (HTML) and `test-results/junit.xml` (JUnit).
+
+## Environment
+
+| Variable | Default | |
+|---|---|---|
+| `E2E_USERNAME`, `E2E_PASSWORD` | — (required) | the E2E Account; the run fails before any browser opens without them |
+| `E2E_SHELL_URL` | `https://qa.onlyone-portal.com` | Application Shell |
+| `E2E_TAG_API_URL` | `https://qa.tag-api.onlyone-portal.com` | |
+| `E2E_BUDGET_API_URL` | `https://qa.budget-api.onlyone-portal.com` | |
+| `E2E_PLAN_API_URL` | `https://qa.plan-api.onlyone-portal.com` | |
+| `E2E_ANALYTIC_API_URL` | `https://qa.budget-analytic-api.onlyone-portal.com` | |
+| `E2E_KUBE_CONTEXT` | `kind-kind` | must start with `kind-` |
+| `E2E_INFRA_NAMESPACE` | `qa-infra` | must start with `qa-` |
+
+A git-ignored `.env` is read for any variable the environment does not set.
+
+## How a run works
+
+- `globalSetup` runs `purge/prepare.sh`: builds the Go purge entry points of tag-api, budget-api and plan-api and an
+  analytic-api virtualenv into `.purge/`, renders their configuration there (QA secrets read with `kubectl`, files
+  mode 600) and port-forwards `svc/localstack` → `localhost:4566` and `svc/postgres-postgresql` → `localhost:5432`.
+- The `auth` project signs the E2E Account in once and saves `playwright/.auth/user.json` (the identity provider's
+  session cookie); Section Scenarios reuse it through single sign-on. The `login` project starts signed out.
+- Before **every** Scenario the auto `purge` fixture runs `purge/run.sh`: Tagging, Plan and Budget Expense in
+  parallel, then Analytics once its Projection is Drained. A failed Purge fails the Scenario.
+- `globalTeardown` runs `purge/stop.sh`, which stops the port-forwards.
+
+## Manual reset
+
+```sh
+./purge/run.sh                      # purge E2E_USERNAME
+./purge/run.sh --user <user name>   # purge another QA user
+./purge/stop.sh                     # stop the port-forwards afterwards
+```
+
+`run.sh` prepares by itself when the port-forwards are not running. It only ever talks to the kind QA environment:
+it refuses non-`kind-` contexts and non-`qa-` namespaces, drops every inherited `AWS_*` setting, and each entry
+point refuses non-local storage endpoints.
