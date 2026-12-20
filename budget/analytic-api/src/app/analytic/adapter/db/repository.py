@@ -63,6 +63,15 @@ class PostgresExpenseProjectionRepository(ExpenseProjectionRepository):
                 "DELETE FROM budget_expense_projection WHERE id = %s", (expense_id,)
             )
 
+    def purge_user(self, user_name: str) -> int:
+        """Delete every projected expense of `user_name` (tags cascade); returns the count."""
+        with self._pool.connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM budget_expense_projection WHERE user_name = %(user)s",
+                {"user": user_name},
+            )
+            return cur.rowcount
+
     def total_by_tag(
         self, user_name: str, year: int, month: Optional[int], tag_keys: List[str]
     ) -> List[TagTotal]:

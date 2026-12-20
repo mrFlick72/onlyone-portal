@@ -49,6 +49,7 @@ dev = [
 
 [project.scripts]
 app = "app.main:main"
+purge = "app.analytic.purge:main"
 
 [project.urls]
 Homepage = "https://github.com/mrFlick72/onlyone-portal/tree/main/budget/analytic-api"

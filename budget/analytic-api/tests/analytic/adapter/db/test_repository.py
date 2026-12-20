@@ -183,3 +183,20 @@ def test_total_by_year_filters_by_tag_key(repository: PostgresExpenseProjectionR
     assert year_pairs(repository, user_name="jane", from_year=2026, to_year=2026, tag_key="food") == [
         (2026, "10.00"),
     ]
+
+
+def test_purge_user(repository: PostgresExpenseProjectionRepository, database_url: str) -> None:
+    repository.save(expense("1", "alice", "01/02/2026", "10.00", [("food", "Food")]))
+    repository.save(expense("2", "alice", "02/02/2026", "5.00", [("car", "Car"), ("food", "Food")]))
+    repository.save(expense("3", "bob", "01/02/2026", "99.00", [("food", "Food")]))
+
+    assert repository.purge_user("alice") == 2
+
+    with psycopg.connect(database_url) as conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM budget_expense_tag WHERE expense_id IN ('1', '2')")
+        row = cur.fetchone()
+        assert row is not None and row[0] == 0
+    assert tag_pairs(repository, user_name="alice", year=2026, month=None, tag_keys=[]) == []
+    assert tag_pairs(repository, user_name="bob", year=2026, month=None, tag_keys=[]) == [
+        ("Food", "99.00"),
+    ]
