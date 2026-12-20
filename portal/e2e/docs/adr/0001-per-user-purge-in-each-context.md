@@ -32,5 +32,7 @@ it is a Projection.
 - The Purge bypasses budget-api, so it publishes no `DELETE` events. The Analytics Purge therefore waits
   until the Projection is **Drained** (the `analytic-api` consumer group has zero lag, checked with
   `kubectl exec` into Kafka) before deleting. Otherwise a late `CREATE` would bring a purged expense back.
-- Every Purge refuses to run unless its endpoints are localhost or QA, the cluster context is a kind
-  context, and the namespace starts with `qa-`.
+- Every Purge entry point refuses non-local storage endpoints: the Go ones accept only `localhost`, `127.0.0.1`
+  and `*.localhost.localstack.cloud`, the Analytics one only `localhost` and `127.0.0.1`. QA's storage is reached
+  through port-forwards to those local addresses. The scripts that run the entry points also refuse a cluster
+  context that is not a kind context and a namespace that does not start with `qa-`.

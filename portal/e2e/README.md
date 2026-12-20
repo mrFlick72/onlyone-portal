@@ -10,7 +10,14 @@ backend contexts it consumes against the kind QA environment. Vocabulary (E2E Ac
 - `kubectl` with the `kind-kind` context, `go`, [`uv`](https://docs.astral.sh/uv/), `ss`, Node.js 20.18+.
 - Nothing listening on local ports **4566** and **5432** (a local localstack/postgres): the Purge port-forwards QA's
   localstack and Postgres there, and refuses to start if the ports are taken.
-- An E2E Account in QA's identity provider, with MFA disabled.
+- An E2E Account in QA's identity provider, with:
+  - MFA disabled (the suite signs in through the login form only);
+  - its Locale set to **English** (Scenarios read the shell's English texts);
+  - the authorities the APIs require in QA (`user.required-role` in `kind/apps/onlyone-portal/qa/*-values.yml` of
+    onlyone-portal.com): **`ROLE_USER`** (tag-api, plan-api, account-api) and **`ROLE_BUDGET`** (budget-api).
+    analytic-api checks no authority.
+- The QA Application Shell rebuilt and redeployed from this branch: the Analytics Scenarios read the visually hidden
+  per-bar list that `BarDiagram` renders, so they fail against a shell built before that change.
 
 ## Run
 
@@ -47,10 +54,14 @@ Settings come only from the process environment: no configuration file is read. 
 - `globalSetup` runs `purge/prepare.sh`: builds the Go purge entry points of tag-api, budget-api and plan-api and an
   analytic-api virtualenv into `.purge/`, renders their configuration there (QA secrets read with `kubectl`, files
   mode 600) and port-forwards `svc/localstack` → `localhost:4566` and `svc/postgres-postgresql` → `localhost:5432`.
-- The `auth` project signs the E2E Account in once and saves `playwright/.auth/user.json` (the identity provider's
-  session cookie); Section Scenarios reuse it through single sign-on. The `login` project starts signed out.
-- Before **every** Scenario the auto `purge` fixture runs `purge/run.sh`: Tagging, Plan and Budget Expense in
-  parallel, then Analytics once its Projection is Drained. A failed Purge fails the Scenario.
+- The `auth` project signs the E2E Account in once, checks that the token's `user_name` is `E2E_USERNAME`, and only
+  then saves `playwright/.auth/user.json` (the identity provider's session cookie). Both other projects depend on it.
+- The `login` project starts signed out and never purges.
+- Before **every** Section Scenario (the `sections` project) the auto `signedInAndPurged` fixture signs in through
+  single sign-on, waits until the shell has its token and has left `/callback`, checks the token's `user_name` again,
+  and only then runs `purge/run.sh`: Tagging, Plan and Budget Expense in parallel, then Analytics once its Projection
+  is Drained. A wrong identity or a failed Purge fails the Scenario. No Purge ever runs before a token has proved to
+  belong to `E2E_USERNAME`.
 - `globalTeardown` runs `purge/stop.sh`, which stops the port-forwards.
 
 ## Manual reset
@@ -63,5 +74,5 @@ E2E_USERNAME=... ./purge/run.sh     # purge E2E_USERNAME (or: E2E_USERNAME=... n
 
 `run.sh` prepares by itself when the port-forwards are not running. `stop.sh` only signals a recorded PID that is
 still a `kubectl port-forward`, so a stale `.purge/pids` (e.g. after a reboot) never kills an unrelated process. It only ever talks to the kind QA environment:
-it refuses non-`kind-` contexts and non-`qa-` namespaces, drops every inherited `AWS_*` setting, and each entry
-point refuses non-local storage endpoints.
+it refuses non-`kind-` contexts and non-`qa-` namespaces, drops every inherited `AWS_*` and `PG*` setting, and each
+entry point refuses non-local storage endpoints.

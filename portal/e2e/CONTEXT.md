@@ -21,7 +21,8 @@ _Avoid_: module, page, service (a Section is the user-facing area, not the deplo
 
 **Purge**:
 Deleting every piece of the **E2E Account**'s data owned by one context, directly in that context's storage,
-so every **Scenario** starts from a known-empty account. A Purge of every context runs before each Scenario. A Purge is always scoped to one user name and never touches other
+so every **Scenario** starts from a known-empty account. A Purge of every context runs before each Section's
+Scenario, and only once the signed-in token has proved to belong to the **E2E Account**. A Purge is always scoped to one user name and never touches other
 users' data. Each context owns the Purge for its own data; the suite only asks every context to purge.
 _Avoid_: cleanup, reset, truncate, wipe (a wipe or truncate would remove other users' data, which a Purge never does)
 
