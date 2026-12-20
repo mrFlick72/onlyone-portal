@@ -29,6 +29,7 @@ npm test                                    # every project
 npm test -- --project auth --project login  # only the Login scenario
 E2E_USERNAME=... E2E_PASSWORD=... npm test  # or inline, for one run
 npm run test:unit                           # harness unit tests, no cluster needed
+npm run test:all                            # harness unit tests, then every project
 ```
 
 Reports: `playwright-report/index.html` (HTML) and `test-results/junit.xml` (JUnit).
