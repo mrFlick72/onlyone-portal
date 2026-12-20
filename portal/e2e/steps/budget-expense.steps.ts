@@ -20,10 +20,14 @@ async function clickMenuItem(page: Page, name: string): Promise<void> {
 const rowWithCell = (page: Page, cellText: string): Locator =>
   page.getByRole('row').filter({ has: page.getByRole('cell', { name: cellText, exact: true }) });
 
-/** Picks a tag in the tag select of a dialog: react-select has no label, so type the value and confirm. */
+/** Picks a tag in the tag select of a dialog: react-select has no label, so type the value and click the offered option. */
 async function pickTag(dialog: Locator, select: Locator, tag: string): Promise<void> {
   await select.fill(tag);
-  await select.press('Enter');
+  // the catalogue may still be loading (the page remounts once after its first render): wait for the option, which
+  // react-select portals to the body, so it is looked up on the page rather than in the dialog
+  const option = dialog.page().getByRole('option', { name: tag, exact: true });
+  await expect(option).toBeVisible();
+  await option.click();
   await expect(dialog.getByText(tag, { exact: true })).toBeVisible();
 }
 
