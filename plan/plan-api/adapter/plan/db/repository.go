@@ -235,3 +235,26 @@ func (r *PlanPostgresRepository) RemoveTodo(idPlanId string, todoId string) erro
 	database.CloseResources(nil, query, db)
 	return err
 }
+
+// PurgeUser deletes every plan of the given user (todos go with them through
+// ON DELETE CASCADE) and returns the number of plans removed.
+func (r *PlanPostgresRepository) PurgeUser(userName string) (int, error) {
+	db, err := database.GetDatabaseConnectionFor(r.ConnectionString)
+	if err != nil {
+		return 0, err
+	}
+
+	query, err := db.Prepare("DELETE FROM plan WHERE user_name = $1")
+	if err != nil {
+		return 0, err
+	}
+
+	result, err := query.Exec(userName)
+	database.CloseResources(nil, query, db)
+	if err != nil {
+		logger.LogErrorFor(err)
+		return 0, err
+	}
+	affected, err := result.RowsAffected()
+	return int(affected), err
+}

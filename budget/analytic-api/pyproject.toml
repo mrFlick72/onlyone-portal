@@ -4,6 +4,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/app"]
+# The e2e Purge runs from source (portal/e2e/purge/run.sh): keep it out of the wheel, and so out of the image
+exclude = [
+  "src/app/analytic/purge.py",
+  "src/app/analytic/adapter/kafka/lag.py",
+]
 
 [project]
 name = "analytic-api_mrflick72"

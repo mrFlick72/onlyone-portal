@@ -1,0 +1,16 @@
+{
+  "name": "onlyone-portal-e2e",
+  "private": true,
+  "description": "End-to-end acceptance suite for the onlyone-portal product, run against the kind QA environment",
+  "scripts": {
+    "test": "bddgen && playwright test",
+    "test:unit": "playwright test -c playwright.unit.config.ts",
+    "purge": "purge/run.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "playwright-bdd": "10.0.0",
+    "typescript": "5.9.3"
+  }
+}

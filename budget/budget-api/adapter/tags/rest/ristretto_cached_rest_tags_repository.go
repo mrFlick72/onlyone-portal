@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/dgraph-io/ristretto"
 	"github.com/mrflick72/budget/budget-api/domain/tags"
@@ -41,23 +42,70 @@ func NewRistrettoCachedSearchTagRepository(delegate tags.SearchTagRepository, sc
 	}
 }
 
+// missRefetchInterval bounds how often GetTagBy refetches a user's catalog
+// because a key was missing from the cached one: often enough that a tag
+// created moments ago resolves at once, rarely enough that expenses carrying
+// genuinely deleted tags can't turn every read into a tag-api call.
+const missRefetchInterval = 2 * time.Second
+
 func (repository *RistrettoCachedSearchTagRepository) GetTagBy(ctx context.Context, key string) (*tags.SearchTag, error) {
 	searchTags, err := repository.GetAllTags(ctx)
 	if err != nil {
 		return nil, err
 	}
+	if searchTag, found := findTag(searchTags, key); found {
+		return searchTag, nil
+	}
 
-	for _, searchTag := range searchTags {
-		if searchTag.Key == key {
-			return &searchTag, nil
+	// The cached catalog may predate a tag created since it was fetched, so
+	// refetch it once before deciding the key is gone.
+	if refetched, ok := repository.refetchOnMiss(ctx); ok {
+		if searchTag, found := findTag(refetched, key); found {
+			return searchTag, nil
 		}
 	}
+
 	// key isn't in the catalog — most likely because the tag was deleted
 	// (tag-api ADR 0008). Degrade to the UNKNOWN sentinel in place rather
 	// than erroring; see
 	// docs/adr/0003-deleted-tag-references-resolve-to-unknown-in-place.md.
 	unknown := tags.UnknownSentinel()
 	return &unknown, nil
+}
+
+func findTag(searchTags []tags.SearchTag, key string) (*tags.SearchTag, bool) {
+	for _, searchTag := range searchTags {
+		if searchTag.Key == key {
+			return &searchTag, true
+		}
+	}
+	return nil, false
+}
+
+// refetchOnMiss fetches the user's catalog from the delegate and caches it,
+// unless a miss already triggered a refetch within missRefetchInterval. A
+// failed refetch is logged and reported as not ok, so the caller keeps the
+// cached catalog's answer.
+func (repository *RistrettoCachedSearchTagRepository) refetchOnMiss(ctx context.Context) ([]tags.SearchTag, bool) {
+	user, err := security.GetCurrentUser(ctx)
+	if err != nil {
+		repository.logger.LogErrorfFor("Error fetching current user: %s", err)
+		return nil, false
+	}
+	markerKey := fmt.Sprintf("search_tags_refetched_on_miss_user_%s_scope_%s", *user.UserName, repository.Scope)
+	if last, found := repository.CacheProvider.GetContext(ctx, markerKey); found {
+		if at, err := time.Parse(time.RFC3339Nano, last); err == nil && time.Since(at) < missRefetchInterval {
+			return nil, false
+		}
+	}
+	repository.CacheProvider.SetContext(ctx, markerKey, time.Now().Format(time.RFC3339Nano))
+
+	cacheKey := fmt.Sprintf("search_tags_user_%s_scope_%s", *user.UserName, repository.Scope)
+	searchTags, err := repository.fetchFromDelegate(ctx, cacheKey, *user.UserName)
+	if err != nil {
+		return nil, false
+	}
+	return searchTags, true
 }
 
 func (repository *RistrettoCachedSearchTagRepository) GetAllTags(ctx context.Context) ([]tags.SearchTag, error) {
