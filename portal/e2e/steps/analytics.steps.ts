@@ -72,10 +72,11 @@ Given('I have the expense tags {string} and {string}', async ({ api }, first: st
 
 Given(
   /^I spent (\d+\.\d{2}) on "([^"]+)"(?: and (\d+\.\d{2}) on "([^"]+)")? in (\w+) of (this|last) year$/,
-  async ({ api }, amount: string, tag: string, amount2: string | undefined, tag2: string | undefined, month: string, which: string) => {
+  async ({ api }, amount: string, tag: string, amount2: string | null | undefined, tag2: string | null | undefined, month: string, which: string) => {
     const date = budgetDate(month, yearOf(which === 'this' ? 0 : -1));
     await spend(api, amount, tag, date);
-    if (amount2 !== undefined && tag2 !== undefined) {
+    // playwright-bdd passes null for the optional "and … on …" group when it does not match
+    if (amount2 != null && tag2 != null) {
       await spend(api, amount2, tag2, date);
     }
   },
