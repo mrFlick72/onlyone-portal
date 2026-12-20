@@ -10,7 +10,6 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
-    "dotenv": "18.0.10",
     "playwright-bdd": "10.0.0",
     "typescript": "5.9.3"
   }

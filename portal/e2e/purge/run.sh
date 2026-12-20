@@ -18,7 +18,7 @@ while [[ $# -gt 0 ]]; do
     *) fail "Usage: run.sh [--user <name>]" ;;
   esac
 done
-[[ -n "$user" ]] || fail "Set E2E_USERNAME or pass --user <name>"
+[[ -n "$user" ]] || fail "Missing E2E_USERNAME: export it or pass --user <name>"
 
 guard_target
 if ! forwards_alive; then

@@ -1,7 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { parse } from 'dotenv';
-
 export type Env = {
   username: string;
   password: string;
@@ -14,18 +10,9 @@ export type Env = {
   infraNamespace: string;
 };
 
-const DEFAULT_ENV_FILE = join(__dirname, '..', '.env');
-
-/**
- * Reads the suite's configuration from `processEnv`, falling back to the git-ignored `.env` file for any variable
- * the environment does not set (real env vars win). Neither `processEnv` nor `process.env` is modified.
- */
-export function loadEnv(
-  processEnv: Record<string, string | undefined> = process.env,
-  envFilePath: string = DEFAULT_ENV_FILE,
-): Env {
-  const fromFile = existsSync(envFilePath) ? parse(readFileSync(envFilePath)) : {};
-  const value = (name: string, fallback = ''): string => processEnv[name] || fromFile[name] || fallback;
+/** Reads the suite's configuration from the process environment only; no .env file is read. */
+export function loadEnv(processEnv: Record<string, string | undefined> = process.env): Env {
+  const value = (name: string, fallback = ''): string => processEnv[name] || fallback;
 
   const username = value('E2E_USERNAME');
   const password = value('E2E_PASSWORD');

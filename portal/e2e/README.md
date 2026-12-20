@@ -15,11 +15,12 @@ backend contexts it consumes against the kind QA environment. Vocabulary (E2E Ac
 ## Run
 
 ```sh
-cp .env.example .env   # then fill E2E_USERNAME / E2E_PASSWORD
 npm ci
 npx playwright install chromium
+export E2E_USERNAME=... E2E_PASSWORD=...    # the E2E Account, from your secret store
 npm test                                    # every project
 npm test -- --project auth --project login  # only the Login scenario
+E2E_USERNAME=... E2E_PASSWORD=... npm test  # or inline, for one run
 npm run test:unit                           # harness unit tests, no cluster needed
 ```
 
@@ -38,9 +39,8 @@ Reports: `playwright-report/index.html` (HTML) and `test-results/junit.xml` (JUn
 | `E2E_KUBE_CONTEXT` | `kind-kind` | must start with `kind-` |
 | `E2E_INFRA_NAMESPACE` | `qa-infra` | must start with `qa-` |
 
-A git-ignored `.env` is read for any variable the environment does not set, by the TypeScript harness and by the
-`purge/*.sh` scripts alike (the scripts read only `E2E_USERNAME`, `E2E_KUBE_CONTEXT` and `E2E_INFRA_NAMESPACE`;
-the harness passes its loaded values to them, never the password).
+Settings come only from the process environment: no configuration file is read. The harness passes its resolved
+`E2E_USERNAME`, `E2E_KUBE_CONTEXT` and `E2E_INFRA_NAMESPACE` to the `purge/*.sh` scripts, never the password.
 
 ## How a run works
 
@@ -56,7 +56,7 @@ the harness passes its loaded values to them, never the password).
 ## Manual reset
 
 ```sh
-./purge/run.sh                      # purge E2E_USERNAME (from the environment or .env)
+E2E_USERNAME=... ./purge/run.sh     # purge E2E_USERNAME (or: E2E_USERNAME=... npm run purge)
 ./purge/run.sh --user <user name>   # purge another QA user
 ./purge/stop.sh                     # stop the port-forwards afterwards
 ```

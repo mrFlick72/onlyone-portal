@@ -7,7 +7,7 @@ export function purgeScript(name: 'prepare.sh' | 'run.sh' | 'stop.sh'): string {
 }
 
 /**
- * The environment the purge scripts run with: the suite's loaded configuration (env vars or .env) for the E2E
+ * The environment the purge scripts run with: the suite's resolved configuration (with defaults) for the E2E
  * Account and the QA target, so TS and bash never disagree. The password is not needed there and is never passed.
  */
 export function purgeScriptEnv(
