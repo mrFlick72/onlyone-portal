@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { assertTokenUserName, decodeJwtPayload } from './token';
+import { assertTokenUserName, decodeJwtPayload, purgeAfterIdentityCheck } from './token';
 
 function jwt(payload: object): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -31,4 +31,23 @@ test('rejects a token without a user_name claim', () => {
   expect(() => assertTokenUserName(jwt({ sub: 'alice' }), 'alice')).toThrow(
     'Token user_name "undefined" does not match E2E_USERNAME "alice": the Purge would target the wrong user',
   );
+});
+
+test('purges only after the token proved to be the E2E Account', () => {
+  const purged: string[] = [];
+
+  purgeAfterIdentityCheck(jwt({ user_name: 'alice' }), 'alice', () => purged.push('alice'));
+
+  expect(purged).toEqual(['alice']);
+});
+
+test('never purges when the token belongs to another user', () => {
+  let purged = false;
+
+  expect(() =>
+    purgeAfterIdentityCheck(jwt({ user_name: 'bob' }), 'alice', () => {
+      purged = true;
+    }),
+  ).toThrow('does not match E2E_USERNAME "alice"');
+  expect(purged).toBe(false);
 });

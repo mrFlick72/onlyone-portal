@@ -19,3 +19,12 @@ export function assertTokenUserName(token: string, expectedUserName: string): vo
     );
   }
 }
+
+/**
+ * The only order in which the suite purges: first prove the signed-in token belongs to E2E_USERNAME, then purge.
+ * A mistyped or foreign E2E_USERNAME therefore fails the Scenario before any data is deleted.
+ */
+export function purgeAfterIdentityCheck(token: string, expectedUserName: string, purge: () => void): void {
+  assertTokenUserName(token, expectedUserName);
+  purge();
+}
