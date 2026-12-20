@@ -7,6 +7,8 @@ import { waitUntilSignedIn } from './sign-in';
 import { assertTokenUserName } from './token';
 
 const PURGE_SCRIPT = join(__dirname, '..', 'purge', 'run.sh');
+// The Analytics Purge alone may wait 60 s for its Projection to be Drained.
+const PURGE_TIMEOUT_MS = 180_000;
 
 type Fixtures = {
   purge: void;
@@ -21,11 +23,16 @@ function purgeE2EAccount(): void {
       env: { ...process.env, E2E_USERNAME: env.username },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 180_000,
+      timeout: PURGE_TIMEOUT_MS,
     });
   } catch (error) {
-    const { stdout, stderr, message } = error as { stdout?: string; stderr?: string; message: string };
-    throw new Error(`Purge failed: ${message}\n${stderr ?? ''}${stdout ?? ''}`);
+    const { status, signal, stdout, stderr } = error as {
+      status: number | null;
+      signal: string | null;
+      stdout?: string;
+      stderr?: string;
+    };
+    throw new Error(`Purge failed (${signal ?? `exit ${status}`}):\n${stderr ?? ''}${stdout ?? ''}`);
   }
 }
 
@@ -36,7 +43,8 @@ export const test = base.extend<Fixtures>({
       purgeE2EAccount();
       await use();
     },
-    { auto: true },
+    // its own time budget, so a slow Purge does not eat into the Scenario's test timeout
+    { auto: true, timeout: PURGE_TIMEOUT_MS },
   ],
 
   accessToken: async ({ page }, use) => {
