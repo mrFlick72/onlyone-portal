@@ -11,6 +11,7 @@ This is a polyglot monorepo of independent services; domain documentation is spl
 - [Account](./account/account-api/CONTEXT.md) — proxies the authenticated user's profile to/from the vauthenticator IDP
 - [Analytics](./budget/analytic-api/CONTEXT.md) — serves budget-expense analytics from a Postgres Projection kept current by consuming Budget Expense's Kafka events
 - [Application Shell](./portal/application-shell/CONTEXT.md) — the frontend SPA consuming every backend context; documents where its own vocabulary drifts from the backend's
+- [E2E](./portal/e2e/CONTEXT.md) — end-to-end acceptance suite: one suite per Section, run as the E2E Account against QA, each preceded by a per-user Purge of every context
 
 ## Relationships
 
