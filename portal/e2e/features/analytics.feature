@@ -20,4 +20,4 @@ Feature: Analytics
     Given I spent 10.00 on "food" and 5.00 on "car" in March of this year
     When I delete the 5.00 "car" expense
     And I open Analytics for March of this year
-    Then the total for "car" is 0.00 or absent
+    Then the total for "car" is 0.00 or absent while "food" is 10.00

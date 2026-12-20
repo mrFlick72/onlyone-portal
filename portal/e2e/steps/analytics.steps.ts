@@ -119,19 +119,18 @@ When('I open the yearly totals from last year to this year', async ({ page }) =>
 
 // ---------------------------------------------------------------- Assert
 
-/** Re-opens the dashboard until `read` settles on `expected`, tolerating the Projection's lag. */
+/**
+ * Re-opens the dashboard until `read` settles on `expected`, tolerating the Projection's lag. One retrying block: a
+ * transient failure while re-opening (a failed response, a slow render) is retried like a stale value, not fatal.
+ */
 async function pollAnalytics<T>(page: Page, read: () => Promise<T>, expected: T): Promise<void> {
   const open = reopen.get(page);
   expect(open, 'no When step opened Analytics in this Scenario').toBeDefined();
-  await expect
-    .poll(
-      async () => {
-        await open!();
-        return read();
-      },
-      { timeout: PROJECTION_TIMEOUT_MS, intervals: POLL_INTERVALS_MS },
-    )
-    .toEqual(expected);
+  await expect(async () => {
+    await open!();
+    const actual: unknown = await read();
+    expect(actual).toEqual(expected);
+  }).toPass({ timeout: PROJECTION_TIMEOUT_MS, intervals: POLL_INTERVALS_MS });
 }
 
 Then(/^the total for "([^"]+)" is (\d+\.\d{2})$/, async ({ page }, tag: string, total: string) => {
@@ -140,18 +139,24 @@ Then(/^the total for "([^"]+)" is (\d+\.\d{2})$/, async ({ page }, tag: string, 
   ]);
 });
 
-Then(/^the total for "([^"]+)" is 0\.00 or absent$/, async ({ page }, tag: string) => {
-  // one retrying assertion; "food" at 10.00 is the positive anchor: the chart is loaded and just lacks the deleted amount
-  await pollAnalytics(
-    page,
-    async () => {
-      const items = await chartItems(page, 'Total amount by tag');
-      const entry = items.find((item) => item.startsWith(`${tag}: `));
-      return { food: items.filter((item) => item.startsWith('food: ')), [tag]: entry === undefined || entry === `${tag}: 0.00` ? 'zero or absent' : entry };
-    },
-    { food: ['food: 10.00'], [tag]: 'zero or absent' },
-  );
-});
+Then(
+  /^the total for "([^"]+)" is 0\.00 or absent while "([^"]+)" is (\d+\.\d{2})$/,
+  async ({ page }, tag: string, anchorTag: string, anchorTotal: string) => {
+    // one retrying assertion; the anchor is the positive proof that the chart is loaded and just lacks the deleted amount
+    await pollAnalytics(
+      page,
+      async () => {
+        const items = await chartItems(page, 'Total amount by tag');
+        const entry = items.find((item) => item.startsWith(`${tag}: `));
+        return {
+          anchor: items.filter((item) => item.startsWith(`${anchorTag}: `)),
+          deleted: entry === undefined || entry === `${tag}: 0.00` ? 'zero or absent' : entry,
+        };
+      },
+      { anchor: [`${anchorTag}: ${anchorTotal}`], deleted: 'zero or absent' },
+    );
+  },
+);
 
 Then(/^the total for (last|this) year is (\d+\.\d{2})$/, async ({ page }, which: string, total: string) => {
   const year = yearOf(which === 'this' ? 0 : -1);
