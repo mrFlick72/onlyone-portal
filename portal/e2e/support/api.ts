@@ -49,4 +49,9 @@ export class ApiClient {
     expect(plan, `no Plan titled "${title}" among ${plans.map((p) => p.title).join(', ')}`).toBeDefined();
     return plan!.id;
   }
+
+  /** Creates a Tag in the given Scope (Key is server-minted, so none is chosen here). */
+  async createTag(scope: 'expense' | 'revenue', value: string): Promise<void> {
+    await this.send('PUT', `${env.tagApiUrl}/api/tags`, { key: '', value, scope });
+  }
 }
