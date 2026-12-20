@@ -62,7 +62,7 @@ for service in tag-api plan-api budget-api; do
 done
 
 status=0
-"$PURGE_DIR/venv/bin/purge" >"$outputs/analytic-api" 2>&1 || status=$?
+"$PURGE_DIR/venv/bin/python" -m app.analytic.purge >"$outputs/analytic-api" 2>&1 || status=$?
 report analytic-api "$status"
 
 if [[ ${#failed[@]} -gt 0 ]]; then

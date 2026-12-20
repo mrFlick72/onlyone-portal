@@ -8,7 +8,7 @@ date: 2026-12-20
 Every e2e Scenario must start from an empty **E2E Account**. We purge that account's data directly in each
 context's storage (DynamoDB and S3 on localstack, PostgreSQL), filtered by its `user_name`. Each context owns
 its Purge as a separate entry point that reuses its own adapters: `cmd/purge` in tag-api, budget-api and
-plan-api, and a `purge` script in analytic-api. The e2e suite only orchestrates them, through port-forwards
+plan-api, and an `app.analytic.purge` module in analytic-api, run from source and left out of its image. The e2e suite only orchestrates them, through port-forwards
 into QA's `qa-infra` namespace. The APIs can't do the job. Budget expenses are only searchable by month and
 revenue only by year, so you can't list "everything this user owns". Analytics has no delete at all, because
 it is a Projection.
