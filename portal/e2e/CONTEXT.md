@@ -9,7 +9,7 @@ contexts it consumes) against the QA environment, before a merge or a release.
 The single user the suite logs in as and acts on behalf of. Its user name and password are supplied from
 outside the suite, never committed, so the same suite can run against any environment that has such a user.
 Everything the suite creates belongs to this account, and everything it purges is scoped to it. It must have MFA
-disabled. The suite signs it in through the identity provider's login form once per run; every **Scenario** then
+disabled and its Locale set to English, because Scenarios read the product's English texts. The suite signs it in through the identity provider's login form once per run; every **Scenario** then
 reuses that single sign-on session instead of logging in again.
 _Avoid_: test user, admin user
 
