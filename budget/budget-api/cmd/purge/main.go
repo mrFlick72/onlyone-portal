@@ -25,7 +25,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := purge.GuardLocalEndpoints(os.Getenv("AWS_ENDPOINT_URL"), os.Getenv("AWS_ENDPOINT_URL_S3")); err != nil {
+	if err := guardEndpointEnv(os.Getenv); err != nil {
 		return err
 	}
 	report, err := config.PurgeUser(context.Background(), userName)
@@ -35,4 +35,20 @@ func run() error {
 	fmt.Printf("budget-api purged %d scheduled expenses, %d attachments, %d expenses, %d revenues for %s\n",
 		report.ScheduledExpenses, report.Attachments, report.Expenses, report.Revenues, userName)
 	return nil
+}
+
+// overridingEndpointEnv lists the AWS SDK settings that would take DynamoDB
+// somewhere other than the guarded AWS_ENDPOINT_URL.
+var overridingEndpointEnv = []string{"AWS_ENDPOINT_URL_DYNAMODB", "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS"}
+
+// guardEndpointEnv refuses unless the endpoints the AWS SDK will use are local:
+// AWS_ENDPOINT_URL (DynamoDB) and AWS_ENDPOINT_URL_S3 must be local, and no
+// setting may override or ignore them.
+func guardEndpointEnv(getenv func(string) string) error {
+	for _, name := range overridingEndpointEnv {
+		if getenv(name) != "" {
+			return fmt.Errorf("purge refused: %s is set and would bypass the endpoint guard", name)
+		}
+	}
+	return purge.GuardLocalEndpoints(getenv("AWS_ENDPOINT_URL"), getenv("AWS_ENDPOINT_URL_S3"))
 }
