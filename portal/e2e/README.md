@@ -64,6 +64,26 @@ Settings come only from the process environment: no configuration file is read. 
   belong to `E2E_USERNAME`.
 - `globalTeardown` runs `purge/stop.sh`, which stops the port-forwards.
 
+## CI
+
+[`.github/workflows/e2e.yml`](../../.github/workflows/e2e.yml) runs the harness unit tests and then the suite on
+every pull request from a branch of this repository (fork PRs are skipped) and on demand (**Run workflow**). It is
+not a required check, so it never blocks a merge. Runs are serialized (one QA environment, one E2E Account, fixed
+ports). The report is uploaded as the `e2e-report-*` artifact, **without traces**: they record the password typed in
+the login form.
+
+It needs, once:
+
+- A self-hosted runner on the machine that hosts the kind QA cluster, with the labels `self-hosted`, `linux`,
+  `kind-qa` (repository **Settings → Actions → Runners → New self-hosted runner**, then
+  `./config.sh --labels kind-qa` and `sudo ./svc.sh install && sudo ./svc.sh start`). Its user needs the
+  `kind-kind` kube context and the Prerequisites above (`kubectl`, `ss`, Chromium's system libraries); Node.js, Go
+  and uv are installed by the workflow.
+- Repository secrets `E2E_USERNAME` and `E2E_PASSWORD` (the E2E Account).
+
+While a local localstack or postgres holds port 4566 or 5432 on that machine, the run fails in `prepare.sh`. When the
+runner is offline, PR runs wait in the queue (up to 24 hours) without blocking anything.
+
 ## Manual reset
 
 ```sh

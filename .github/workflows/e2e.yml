@@ -1,0 +1,87 @@
+name: e2e (kind QA)
+
+# Runs the portal/e2e acceptance suite against the kind QA environment.
+# Not a required check: a failing or queued run never blocks a merge.
+#
+# Runs on a self-hosted runner on the machine that hosts the kind QA cluster (labels: self-hosted, linux, kind-qa),
+# because the per-Scenario Purge talks to the cluster through kubectl (context kind-kind) and port-forwards
+# localhost:4566 / localhost:5432. See portal/e2e/README.md, "CI".
+
+on:
+  pull_request: { }
+  workflow_dispatch: { }
+
+permissions:
+  contents: read
+
+# one QA environment, one E2E Account, fixed local ports: never two runs at once
+concurrency:
+  group: e2e-kind-qa
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    # PRs from forks never reach the self-hosted runner
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [ self-hosted, linux, kind-qa ]
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: portal/e2e
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/e2e/package-lock.json
+
+      - name: Set up Golang
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: tagging/tag-api/go.mod
+          cache-dependency-path: |
+            tagging/tag-api/go.sum
+            budget/budget-api/go.sum
+            plan/plan-api/go.sum
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Harness unit tests
+        run: npm run test:unit
+
+      - name: e2e
+        env:
+          CI: 'true'
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: npm test
+
+      - name: Stop the purge port-forwards
+        if: always()
+        run: ./purge/stop.sh
+
+      # Traces are left out: they record sign-in.ts's fill(E2E_PASSWORD) in clear, and artifacts of a public repo
+      # can be downloaded by anyone signed in to GitHub (secret masking covers logs, not artifacts).
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            portal/e2e/playwright-report/
+            portal/e2e/test-results/
+            !portal/e2e/**/*.zip
+            !portal/e2e/playwright-report/trace/
+          retention-days: 14
+          if-no-files-found: ignore
