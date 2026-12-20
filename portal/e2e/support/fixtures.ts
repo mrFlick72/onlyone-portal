@@ -1,12 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
 import { createBdd, test as base } from 'playwright-bdd';
 import { ApiClient } from './api';
 import { env } from './env';
+import { purgeScript, purgeScriptEnv } from './purge-scripts';
 import { waitUntilSignedIn } from './sign-in';
 import { assertTokenUserName } from './token';
 
-const PURGE_SCRIPT = join(__dirname, '..', 'purge', 'run.sh');
 // The Analytics Purge alone may wait 60 s for its Projection to be Drained.
 const PURGE_TIMEOUT_MS = 180_000;
 
@@ -19,8 +18,8 @@ type Fixtures = {
 /** Purges every backend context for the E2E Account; a failed Purge fails the Scenario. */
 function purgeE2EAccount(): void {
   try {
-    execFileSync(PURGE_SCRIPT, {
-      env: { ...process.env, E2E_USERNAME: env.username },
+    execFileSync(purgeScript('run.sh'), {
+      env: purgeScriptEnv(env),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: PURGE_TIMEOUT_MS,

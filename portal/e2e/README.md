@@ -38,7 +38,9 @@ Reports: `playwright-report/index.html` (HTML) and `test-results/junit.xml` (JUn
 | `E2E_KUBE_CONTEXT` | `kind-kind` | must start with `kind-` |
 | `E2E_INFRA_NAMESPACE` | `qa-infra` | must start with `qa-` |
 
-A git-ignored `.env` is read for any variable the environment does not set.
+A git-ignored `.env` is read for any variable the environment does not set, by the TypeScript harness and by the
+`purge/*.sh` scripts alike (the scripts read only `E2E_USERNAME`, `E2E_KUBE_CONTEXT` and `E2E_INFRA_NAMESPACE`;
+the harness passes its loaded values to them, never the password).
 
 ## How a run works
 
@@ -54,11 +56,12 @@ A git-ignored `.env` is read for any variable the environment does not set.
 ## Manual reset
 
 ```sh
-./purge/run.sh                      # purge E2E_USERNAME
+./purge/run.sh                      # purge E2E_USERNAME (from the environment or .env)
 ./purge/run.sh --user <user name>   # purge another QA user
 ./purge/stop.sh                     # stop the port-forwards afterwards
 ```
 
-`run.sh` prepares by itself when the port-forwards are not running. It only ever talks to the kind QA environment:
+`run.sh` prepares by itself when the port-forwards are not running. `stop.sh` only signals a recorded PID that is
+still a `kubectl port-forward`, so a stale `.purge/pids` (e.g. after a reboot) never kills an unrelated process. It only ever talks to the kind QA environment:
 it refuses non-`kind-` contexts and non-`qa-` namespaces, drops every inherited `AWS_*` setting, and each entry
 point refuses non-local storage endpoints.

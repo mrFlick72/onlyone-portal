@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { loadEnv } from './env';
+import { purgeScript, purgeScriptEnv } from './purge-scripts';
 
 export default function globalTeardown(): void {
-  execFileSync(join(__dirname, '..', 'purge', 'stop.sh'), { stdio: 'inherit' });
+  execFileSync(purgeScript('stop.sh'), { env: purgeScriptEnv(loadEnv()), stdio: 'inherit' });
 }
