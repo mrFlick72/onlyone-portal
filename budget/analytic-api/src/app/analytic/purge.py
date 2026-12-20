@@ -1,6 +1,5 @@
 import os
 import sys
-from urllib.parse import urlparse
 
 from psycopg.conninfo import conninfo_to_dict
 
@@ -12,10 +11,21 @@ DRAIN_TIMEOUT_S = 60.0
 DRAIN_POLL_S = 1.0
 
 
-def _database_host(database_url: str) -> str:
-    if "://" in database_url:
-        return urlparse(database_url).hostname or ""
-    return str(conninfo_to_dict(database_url).get("host") or "")
+def _guard_local_database(database_url: str) -> None:
+    """Refuses any DSN that libpq could resolve to a non-local server.
+
+    Parsed with libpq's own rules (conninfo_to_dict, for URIs and key=value strings alike), so a URI's query string
+    (``?host=...``, ``?hostaddr=...``) cannot override the host the URI appears to name.
+    """
+    params = conninfo_to_dict(database_url)
+    hosts = [host.strip() for host in str(params.get("host") or "").split(",")]
+    if not all(host in LOCAL_HOSTS for host in hosts):
+        raise RuntimeError(f"refusing to purge non-local database host {params.get('host')!r}")
+    hostaddrs = [addr.strip() for addr in str(params.get("hostaddr") or "").split(",") if addr.strip()]
+    if any(addr != "127.0.0.1" for addr in hostaddrs):
+        raise RuntimeError(f"refusing to purge non-local database hostaddr {params.get('hostaddr')!r}")
+    if params.get("service"):
+        raise RuntimeError("refusing to purge through a connection service (it may name another host)")
 
 
 def main() -> int:
@@ -27,9 +37,7 @@ def main() -> int:
         group = os.environ.get("KAFKA_CONSUMER_GROUP", "analytic-api")
         topic = os.environ.get("KAFKA_EXPENSE_TOPIC", "budget-api.expense")
 
-        host = _database_host(database_url)
-        if host not in LOCAL_HOSTS:
-            raise RuntimeError(f"refusing to purge non-local database host {host!r}")
+        _guard_local_database(database_url)
 
         wait_until_drained(
             lambda: kubectl_describe(context, namespace, group),

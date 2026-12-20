@@ -59,6 +59,51 @@ def test_main_refuses_remote_database(env: None, monkeypatch: pytest.MonkeyPatch
     repo.purge_user.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "postgresql://u:p@localhost:5432/analytic?host=evil.example",
+        "postgresql://u:p@localhost:5432/analytic?hostaddr=10.0.0.9",
+        "postgresql://u:p@localhost:5432/analytic?host=evil.example&hostaddr=10.0.0.9",
+        "postgresql://u:p@localhost,evil.example:5432/analytic",
+        "postgresql://u:p@localhost:5432/analytic?service=qa",
+        "postgresql://u:p@/analytic",
+        "host=localhost hostaddr=10.0.0.9 dbname=analytic",
+        "host=localhost,evil.example dbname=analytic",
+        "dbname=analytic",
+    ],
+)
+def test_main_refuses_dsns_that_reach_a_non_local_server(
+    env: None, monkeypatch: pytest.MonkeyPatch, database_url: str
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    repo = MagicMock()
+    monkeypatch.setattr(purge, "PostgresExpenseProjectionRepository", lambda url: repo)
+    monkeypatch.setattr(purge, "kubectl_describe", lambda *a: describe_with_lag(0))
+
+    assert purge.main() == 1
+    repo.purge_user.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "postgresql://u:p@localhost:5432/analytic?sslmode=disable",
+        "postgresql://u:p@127.0.0.1:5432/analytic?hostaddr=127.0.0.1",
+        "host=localhost port=5432 dbname=analytic user=u password=p",
+    ],
+)
+def test_main_accepts_local_dsns(env: None, monkeypatch: pytest.MonkeyPatch, database_url: str) -> None:
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    repo = MagicMock()
+    repo.purge_user.return_value = 0
+    monkeypatch.setattr(purge, "PostgresExpenseProjectionRepository", lambda url: repo)
+    monkeypatch.setattr(purge, "kubectl_describe", lambda *a: describe_with_lag(0))
+
+    assert purge.main() == 0
+    repo.purge_user.assert_called_once_with("alice")
+
+
 def test_main_exits_1_and_does_not_purge_when_not_drained(
     env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

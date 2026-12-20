@@ -25,11 +25,8 @@ if ! forwards_alive; then
   "$E2E_DIR/purge/prepare.sh" >&2
 fi
 
-# Nothing may reach real AWS: drop every AWS_* setting inherited from the caller (profiles, credentials,
-# service-specific endpoints, AWS_IGNORE_CONFIGURED_ENDPOINT_URLS, ...) before loading the local-only ones.
-while read -r name; do
-  unset "$name"
-done < <(compgen -v AWS_ || true)
+# drop every inherited AWS_* and PG* setting before loading the local-only ones
+scrub_env
 set -a
 # shellcheck source=/dev/null
 source "$PURGE_DIR/env"

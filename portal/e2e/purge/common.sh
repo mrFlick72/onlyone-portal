@@ -26,6 +26,16 @@ guard_target() {
     fail "Refusing to purge: namespace \"$E2E_INFRA_NAMESPACE\" does not start with qa-"
 }
 
+# Nothing may reach real AWS or a non-local Postgres: drops every AWS_* setting (profiles, credentials,
+# service-specific endpoints, AWS_IGNORE_CONFIGURED_ENDPOINT_URLS, ...) and every PG* setting (PGHOST, PGHOSTADDR,
+# PGSERVICE, PGSERVICEFILE, ... redirect libpq) inherited from the caller.
+scrub_env() {
+  local name
+  while read -r name; do
+    unset "$name"
+  done < <(compgen -v AWS_ || true; compgen -v PG || true)
+}
+
 # true if anything listens on the local TCP port (IPv4 or IPv6, any address)
 port_listening() {
   [[ -n "$(ss -Hltn "sport = :$1")" ]]
