@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.analytic.api.end_point import analytic_end_point_router
 from app.infrastructure.management.health_end_point import health_end_point_router
+from app.infrastructure.otel.setup import setup_otel
 
 from dotenv import load_dotenv
 
@@ -72,3 +73,5 @@ logger.info(
 )
 app.include_router(health_end_point_router)
 app.include_router(analytic_end_point_router)
+
+setup_otel(app)

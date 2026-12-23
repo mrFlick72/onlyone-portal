@@ -4,6 +4,7 @@ import threading
 from typing import Any, Dict
 
 from confluent_kafka import Consumer
+from opentelemetry import trace
 
 from app.analytic.domain.expense import ExpenseTag, ProjectedExpense
 from app.analytic.domain.repository import ExpenseProjectionRepository
@@ -11,6 +12,8 @@ from app.money.domain.money import Money
 from app.time.domain.date import Date
 
 logger = logging.getLogger(__name__)
+# a no-op unless OpenTelemetry is enabled (app.infrastructure.otel.setup)
+tracer = trace.get_tracer(__name__)
 
 CREATE_ACTION = "CREATE"
 UPDATE_ACTION = "UPDATE"
@@ -123,6 +126,15 @@ class BudgetExpenseConsumer:
             self._consume(message)
 
     def _consume(self, message: Any) -> None:
+        # one span per event, so the Postgres writes it causes are grouped under it
+        with tracer.start_as_current_span(
+            f"{self.topic} process",
+            kind=trace.SpanKind.CONSUMER,
+            attributes={"messaging.system": "kafka", "messaging.destination.name": self.topic},
+        ):
+            self._apply(message)
+
+    def _apply(self, message: Any) -> None:
         try:
             event = json.loads(message.value())
             self.handler.handle(event)
