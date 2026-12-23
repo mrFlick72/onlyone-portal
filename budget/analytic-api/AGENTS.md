@@ -147,3 +147,6 @@ Loaded from the file pointed to by `ANALYTIC_API_CONFIG_FILE_LOCATION` (see `loc
 | `WITH_MIDDLEWARE` | no | Set to `false` to skip JWT auth (tests only) |
 | `LOG_LEVEL` | no | Logging level, default `INFO` |
 | `LOG_FILE_LOCATION` | no | Log file path, default `logs/app.log` (rotating, 10 MB × 5) |
+| `OTEL_ENABLED` | no | Set to `true` to export traces, metrics and logs over OTLP/HTTP (`app.infrastructure.otel.setup`), default `false` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | when OTel is on | OTLP/HTTP base URL, e.g. `http://localhost:4318` (standard OpenTelemetry variable, as are the other `OTEL_*`) |
+| `OTEL_SERVICE_NAME` | no | Service name on the telemetry, default `analytic-api` |

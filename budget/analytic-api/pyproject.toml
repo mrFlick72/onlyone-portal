@@ -38,6 +38,12 @@ dependencies = [
   "python-dotenv==1.1.1",
   "psycopg[binary,pool]==3.2.3",
   "confluent-kafka==2.6.0",
+  "opentelemetry-sdk==1.46.2",
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
+  "opentelemetry-instrumentation-fastapi==0.67b2",
+  "opentelemetry-instrumentation-psycopg==0.67b2",
+  "opentelemetry-instrumentation-httpx==0.67b2",
+  "opentelemetry-instrumentation-logging==0.67b2",
 ]
 
 [project.optional-dependencies]
