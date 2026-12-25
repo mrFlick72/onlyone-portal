@@ -1,14 +1,19 @@
-// Package pdf merges and compresses PDF files. Merging is done in-process with
-// pdfcpu; compression shells out to Ghostscript, which re-encodes embedded
-// images and typically shrinks output far more than pdfcpu's optimizer alone.
+// Package pdf merges and compresses PDF files. Ghostscript does both in one
+// pass: it re-encodes embedded images, shrinking output far more than pdfcpu's
+// optimizer alone, and as a subprocess it can be killed when a request's
+// deadline expires, which an in-process merge cannot. pdfcpu merges only when
+// Ghostscript is not installed.
 package pdf
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
+	"time"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -45,12 +50,13 @@ func NewProcessor(defaultSettings string) *Processor {
 	return &Processor{defaultSettings: defaultSettings}
 }
 
-// MergeAndCompress merges inFiles (in the given order) into a single PDF, then
-// compresses it with Ghostscript at the requested level. It returns the path to
-// the result inside workDir; the caller owns workDir and must remove it.
+// MergeAndCompress merges inFiles (in the given order) into a single PDF
+// compressed at the requested level, with one Ghostscript run bounded by ctx.
+// It returns the path to the result inside workDir; the caller owns workDir and
+// must remove it.
 //
-// If Ghostscript is not installed, it falls back to the merged-but-uncompressed
-// file rather than failing the request.
+// If Ghostscript is not installed, it falls back to a pdfcpu merge without
+// compression rather than failing the request.
 func (p *Processor) MergeAndCompress(ctx context.Context, workDir string, inFiles []string, level string) (string, error) {
 	if len(inFiles) == 0 {
 		return "", errors.New("no input files")
@@ -59,25 +65,24 @@ func (p *Processor) MergeAndCompress(ctx context.Context, workDir string, inFile
 		level = p.defaultSettings
 	}
 
+	// Even a single file benefits from image re-encoding, so always run it.
+	compressed := filepath.Join(workDir, "compressed.pdf")
+	err := p.mergeAndCompress(ctx, workDir, inFiles, compressed, level)
+	if !errors.Is(err, exec.ErrNotFound) {
+		return compressed, err
+	}
+
+	// Ghostscript missing: serve an uncompressed merge.
 	merged := filepath.Join(workDir, "merged.pdf")
 	if err := api.MergeCreateFile(inFiles, merged, false, nil); err != nil {
 		return "", fmt.Errorf("merge: %w", err)
 	}
-
-	// A single merged file still benefits from image re-encoding, so always run
-	// the compression pass.
-	compressed := filepath.Join(workDir, "compressed.pdf")
-	if err := p.compress(ctx, merged, compressed, level); err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return merged, nil // Ghostscript missing: serve the uncompressed merge.
-		}
-		return "", err
-	}
-	return compressed, nil
+	return merged, nil
 }
 
-// compress runs Ghostscript to recompress in into out at the given preset.
-func (p *Processor) compress(ctx context.Context, in, out, level string) error {
+// mergeAndCompress runs Ghostscript over inFiles, in order, writing one
+// compressed PDF to out at the given preset.
+func (p *Processor) mergeAndCompress(ctx context.Context, workDir string, inFiles []string, out, level string) error {
 	args := []string{
 		"-sDEVICE=pdfwrite",
 		"-dCompatibilityLevel=1.5",
@@ -89,9 +94,15 @@ func (p *Processor) compress(ctx context.Context, in, out, level string) error {
 		"-dDetectDuplicateImages=true",
 		"-dCompressFonts=true",
 		"-sOutputFile=" + out,
-		in,
 	}
+	args = append(args, inFiles...)
 	cmd := exec.CommandContext(ctx, "gs", args...)
+	// Scratch files go in workDir, so the caller's cleanup removes them even
+	// when Ghostscript is killed mid-run.
+	cmd.Env = append(os.Environ(), "TMPDIR="+workDir)
+	// On deadline: SIGTERM first, SIGKILL if still running after WaitDelay.
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
+	cmd.WaitDelay = 5 * time.Second
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("ghostscript: %w: %s", err, output)
 	}

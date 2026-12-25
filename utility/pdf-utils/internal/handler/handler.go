@@ -33,6 +33,13 @@ type Limits struct {
 	ProcessingTimeout time.Duration
 }
 
+// Client I/O deadlines, so a slow or stalled client cannot hold a job slot
+// indefinitely. Generous enough for MAX_UPLOAD_MB on a slow connection.
+const (
+	uploadTimeout   = 5 * time.Minute
+	downloadTimeout = 5 * time.Minute
+)
+
 // multipartMemory is how much of an upload ParseMultipartForm keeps in RAM;
 // the rest spills to temp files.
 const multipartMemory = 32 << 20
@@ -81,6 +88,9 @@ func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
 	maxBytes := h.limits.MaxUploadMB << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(uploadTimeout)) // ErrNotSupported only in tests
+
 	if err := r.ParseMultipartForm(multipartMemory); err != nil {
 		h.fail(w, http.StatusBadRequest, "upload too large or malformed", err)
 		return
@@ -124,6 +134,7 @@ func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = rc.SetWriteDeadline(time.Now().Add(downloadTimeout))
 	h.stream(w, out)
 }
 
