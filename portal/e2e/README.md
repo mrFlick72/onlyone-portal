@@ -17,9 +17,9 @@ backend contexts it consumes against the kind QA environment. Vocabulary (E2E Ac
   - the authorities the APIs require in QA (`user.required-role` in `kind/apps/onlyone-portal/qa/*-values.yml` of
     onlyone-portal.com): **`ROLE_USER`** (tag-api, plan-api, account-api, pdf-utils) and **`ROLE_BUDGET`** (budget-api).
     analytic-api checks no authority.
-- pdf-utils deployed in QA, behind `PDF_UTILS_API_BASE_URL` of the QA shell (`https://qa.pdf-utils-api.onlyone-portal.com`).
-  It has only a production deployment so far: until it has a QA one, the Utility Scenarios fail; leave them out with
-  `npm test -- --grep-invert @utility`.
+- pdf-utils deployed in QA (`qa-utility`, https://qa.pdf-utils-api.onlyone-portal.com), which `deployment.sh` in
+  onlyone-portal.com's `kind/apps/onlyone-portal/qa` does with the other APIs. Against an environment without it, leave
+  the Utility Scenarios out with `npm test -- --grep-invert @utility`.
 - The QA Application Shell rebuilt and redeployed from this branch: the Analytics Scenarios read the visually hidden
   per-bar list that `BarDiagram` renders, so they fail against a shell built before that change.
 
