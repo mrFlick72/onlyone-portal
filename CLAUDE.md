@@ -19,6 +19,7 @@ budget/budget-exporter/     # Python — data export job
 budget/analytic/            # Python — analytics/visualization scripts
 tagging/tag-api/            # Go (Gin) — transaction tagging (DynamoDB)
 plan/plan-api/              # Go (Gin) — plan/todo management (Postgres) — shared framework + JWT
+utility/pdf-utils/          # Go (stdlib net/http) — PDF merge + Ghostscript compression for the Utility section; JWT like the others — see utility/pdf-utils/AGENTS.md
 core-services/golang-web-framework/  # Shared Go library (Gin, JWT, CORS, logging, caching, OTel, HTTP client)
 idp/                        # OAuth2 token helper scripts for local dev
 ```
