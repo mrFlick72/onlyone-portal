@@ -22,3 +22,6 @@ homePage:
     analytics:
         titleText: "Budget Analytics Section"
         body: "In this section you can analyze your budget expenses by tag and by year"
+    utility:
+        titleText: "Utility Section"
+        body: "General-purpose tools, such as merging and compressing PDF files"

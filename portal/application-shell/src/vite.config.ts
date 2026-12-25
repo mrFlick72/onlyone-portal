@@ -17,6 +17,7 @@ const pages: Record<string, { html: string; entry: string }> = {
   analytics:     { html: 'analytics/index.html',          entry: '/analytics/index.tsx' },
   plan:          { html: 'plan/index.html',               entry: '/plan/index.tsx' },
   planDetail:    { html: 'plan/detail.html',              entry: '/plan/index.tsx' },
+  utilityPdf:    { html: 'utility/pdf-utils/index.html',  entry: '/utility/index.tsx' },
 };
 
 function htmlTemplatePlugin(): Plugin {
@@ -59,6 +60,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.TAG_API_BASE_URL':              JSON.stringify(env.TAG_API_BASE_URL),
       'import.meta.env.PLAN_API_BASE_URL':             JSON.stringify(env.PLAN_API_BASE_URL),
       'import.meta.env.ANALYTIC_API_BASE_URL':         JSON.stringify(env.ANALYTIC_API_BASE_URL),
+      'import.meta.env.PDF_UTILS_API_BASE_URL':        JSON.stringify(env.PDF_UTILS_API_BASE_URL),
     },
     build: {
       outDir: path.resolve(__dirname, '../dist'),

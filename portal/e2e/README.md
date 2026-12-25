@@ -7,15 +7,19 @@ backend contexts it consumes against the kind QA environment. Vocabulary (E2E Ac
 ## Prerequisites
 
 - The kind QA environment is up and its host names (`qa.onlyone-portal.com`, `api.vauthenticator.com`, ...) resolve.
-- `kubectl` with the `kind-kind` context, `go`, [`uv`](https://docs.astral.sh/uv/), `ss`, Node.js 20.18+.
+- `kubectl` with the `kind-kind` context, `go`, [`uv`](https://docs.astral.sh/uv/), `ss`, Node.js 20.18+, and
+  `pdftotext` (poppler-utils): the Utility Scenarios read the merged PDF's text to check its page order.
 - Nothing listening on local ports **4566** and **5432** (a local localstack/postgres): the Purge port-forwards QA's
   localstack and Postgres there, and refuses to start if the ports are taken.
 - An E2E Account in QA's identity provider, with:
   - MFA disabled (the suite signs in through the login form only);
   - its Locale set to **English** (Scenarios read the shell's English texts);
   - the authorities the APIs require in QA (`user.required-role` in `kind/apps/onlyone-portal/qa/*-values.yml` of
-    onlyone-portal.com): **`ROLE_USER`** (tag-api, plan-api, account-api) and **`ROLE_BUDGET`** (budget-api).
+    onlyone-portal.com): **`ROLE_USER`** (tag-api, plan-api, account-api, pdf-utils) and **`ROLE_BUDGET`** (budget-api).
     analytic-api checks no authority.
+- pdf-utils deployed in QA (`qa-utility`, https://qa.pdf-utils-api.onlyone-portal.com), which `deployment.sh` in
+  onlyone-portal.com's `kind/apps/onlyone-portal/qa` does with the other APIs. Against an environment without it, leave
+  the Utility Scenarios out with `npm test -- --grep-invert @utility`.
 - The QA Application Shell rebuilt and redeployed from this branch: the Analytics Scenarios read the visually hidden
   per-bar list that `BarDiagram` renders, so they fail against a shell built before that change.
 

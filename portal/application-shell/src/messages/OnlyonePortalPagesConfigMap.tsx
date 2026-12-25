@@ -12,6 +12,7 @@ import {
     ScheduledExpenseDetailPageMessageBundle,
     ScheduledExpenseListPageMessageBundle,
     SearchTagsPageMessageBundle,
+    UtilityPdfPageMessageBundle,
 } from "./MessageBundles";
 
 /**
@@ -28,6 +29,7 @@ function globalNavLabels(bundle: MessageBundle) {
         planPageLabel: getMessageFor(bundle, "menu.planPage.label"),
         accountPageLabel: getMessageFor(bundle, "menu.accountPage.label"),
         analyticsPageLabel: getMessageFor(bundle, "menu.analyticsPage.label"),
+        utilityPageLabel: getMessageFor(bundle, "menu.utilityPage.label"),
         otherFeatureLabel: getMessageFor(bundle, "menu.otherFeature.label"),
     };
 }
@@ -127,6 +129,10 @@ export class OnlyonePortalPagesConfigMap {
                     analytics: {
                         titleText: getMessageFor(bundle, "homePage.homeMenuContent.analytics.titleText"),
                         body: getMessageFor(bundle, "homePage.homeMenuContent.analytics.body"),
+                    },
+                    utility: {
+                        titleText: getMessageFor(bundle, "homePage.homeMenuContent.utility.titleText"),
+                        body: getMessageFor(bundle, "homePage.homeMenuContent.utility.body"),
                     }
                 }
             }
@@ -395,6 +401,36 @@ export class OnlyonePortalPagesConfigMap {
                 noTransitionsLabel: getMessageFor(bundle, "planDetailPage.changeStatus.popup.noTransitions"),
                 closeButtonLabel: getMessageFor(bundle, "common.button.close.label")
             }
+        }
+    }
+
+    utilityPdf(bundle: MessageBundle): UtilityPdfPageMessageBundle {
+        return {
+            menuMessages: baseMenuMessages(bundle),
+            title: getMessageFor(bundle, "utilityPdfPage.title"),
+            description: getMessageFor(bundle, "utilityPdfPage.description"),
+            dropZone: {
+                title: getMessageFor(bundle, "utilityPdfPage.dropZone.title"),
+                active: getMessageFor(bundle, "utilityPdfPage.dropZone.active"),
+                browse: getMessageFor(bundle, "utilityPdfPage.dropZone.browse"),
+            },
+            fileList: {
+                moveUp: getMessageFor(bundle, "utilityPdfPage.fileList.moveUp"),
+                moveDown: getMessageFor(bundle, "utilityPdfPage.fileList.moveDown"),
+                remove: getMessageFor(bundle, "utilityPdfPage.fileList.remove"),
+            },
+            compression: {
+                label: getMessageFor(bundle, "utilityPdfPage.compression.label"),
+                levels: {
+                    screen: getMessageFor(bundle, "utilityPdfPage.compression.levels.screen"),
+                    ebook: getMessageFor(bundle, "utilityPdfPage.compression.levels.ebook"),
+                    printer: getMessageFor(bundle, "utilityPdfPage.compression.levels.printer"),
+                    prepress: getMessageFor(bundle, "utilityPdfPage.compression.levels.prepress"),
+                },
+            },
+            mergeButton: getMessageFor(bundle, "utilityPdfPage.mergeButton"),
+            merging: getMessageFor(bundle, "utilityPdfPage.merging"),
+            error: getMessageFor(bundle, "utilityPdfPage.error"),
         }
     }
 

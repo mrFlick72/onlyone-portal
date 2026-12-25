@@ -22,3 +22,6 @@ homePage:
     analytics:
         titleText: "Sezione Budget Analytics"
         body: "In questa sezione potrai analizzare le tue spese per tag e per anno"
+    utility:
+        titleText: "Sezione Utility"
+        body: "Strumenti di uso generale, come unire e comprimere file PDF"

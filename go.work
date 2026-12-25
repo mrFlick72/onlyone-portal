@@ -6,4 +6,5 @@ use (
 	./core-services/golang-web-framework
 	./plan/plan-api
 	./tagging/tag-api
+	./utility/pdf-utils
 )

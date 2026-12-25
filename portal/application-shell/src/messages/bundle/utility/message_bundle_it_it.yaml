@@ -1,0 +1,25 @@
+menu:
+  utilityPage:
+    label: "Utility"
+
+utilityPdfPage:
+  title: "Unisci PDF"
+  description: "Unisci più PDF in un unico file e comprimi il risultato."
+  dropZone:
+    title: "Trascina qui i file PDF"
+    active: "Rilascia qui i PDF…"
+    browse: "oppure clicca per sfogliare"
+  fileList:
+    moveUp: "Sposta su"
+    moveDown: "Sposta giù"
+    remove: "Rimuovi"
+  compression:
+    label: "Compressione"
+    levels:
+      screen: "Minima dimensione — schermo (72 dpi)"
+      ebook: "Bilanciata — ebook (150 dpi)"
+      printer: "Qualità stampa (300 dpi)"
+      prepress: "Prestampa (300 dpi, colori preservati)"
+  mergeButton: "Unisci e scarica"
+  merging: "Elaborazione…"
+  error: "Si è verificato un errore"

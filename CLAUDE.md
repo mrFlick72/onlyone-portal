@@ -19,6 +19,7 @@ budget/budget-exporter/     # Python — data export job
 budget/analytic/            # Python — analytics/visualization scripts
 tagging/tag-api/            # Go (Gin) — transaction tagging (DynamoDB)
 plan/plan-api/              # Go (Gin) — plan/todo management (Postgres) — shared framework + JWT
+utility/pdf-utils/          # Go (Gin) — PDF merge + Ghostscript compression for the Utility section — shared framework + JWT — see utility/pdf-utils/AGENTS.md
 core-services/golang-web-framework/  # Shared Go library (Gin, JWT, CORS, logging, caching, OTel, HTTP client)
 idp/                        # OAuth2 token helper scripts for local dev
 ```
@@ -36,7 +37,7 @@ npm run production-build   # production build
 npm run type-check         # tsc --noEmit
 ```
 
-### Go services using the shared framework (budget-api, tag-api, account-api, plan-api)
+### Go services using the shared framework (budget-api, tag-api, account-api, plan-api, pdf-utils)
 Run from each service directory. All require `CONFIG_FILE_LOCATION` env var pointing to a YAML config file.
 ```bash
 go build -o app .
@@ -95,7 +96,7 @@ AWS_DEFAULT_REGION=us-east-1
 
 ## Shared Go Framework (`core-services/golang-web-framework`)
 
-All Gin-based services (budget-api, tag-api, account-api, plan-api) depend on this via a local `replace` directive:
+All Gin-based services (budget-api, tag-api, account-api, plan-api, pdf-utils) depend on this via a local `replace` directive:
 ```
 github.com/mrflick72/onlyone-portal/core-services/golang-web-framework => ../../core-services/golang-web-framework
 ```

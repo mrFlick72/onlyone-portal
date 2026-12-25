@@ -1,0 +1,5 @@
+/server
+/app
+*.test
+coverage.out
+*.log

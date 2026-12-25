@@ -1,0 +1,25 @@
+menu:
+  utilityPage:
+    label: "Utility"
+
+utilityPdfPage:
+  title: "PDF Joiner"
+  description: "Merge multiple PDFs into one and compress the result."
+  dropZone:
+    title: "Drag & drop PDF files here"
+    active: "Drop the PDFs here…"
+    browse: "or click to browse"
+  fileList:
+    moveUp: "Move up"
+    moveDown: "Move down"
+    remove: "Remove"
+  compression:
+    label: "Compression"
+    levels:
+      screen: "Smallest — screen (72 dpi)"
+      ebook: "Balanced — ebook (150 dpi)"
+      printer: "Print quality (300 dpi)"
+      prepress: "Prepress (300 dpi, color-safe)"
+  mergeButton: "Merge & download"
+  merging: "Processing…"
+  error: "Something went wrong"
