@@ -15,8 +15,9 @@ _Avoid_: test user, admin user
 
 **Section**:
 One functional area of the product exercised by its own test suite: **Budget Expense**, **Analytics**,
-**Tagging**, **Plan**. Each Section corresponds to one backend context in `CONTEXT-MAP.md` (the Budget Expense
-Section covers revenue and scheduled expenses too). Account is not a Section yet.
+**Tagging**, **Plan**, **Utility**. Each Section corresponds to one backend context in `CONTEXT-MAP.md` (the Budget
+Expense Section covers revenue and scheduled expenses too). Utility (the PDF Joiner, backed by pdf-utils) keeps no data,
+so it has nothing to Purge. Account is not a Section yet.
 _Avoid_: module, page, service (a Section is the user-facing area, not the deployable)
 
 **Purge**:
