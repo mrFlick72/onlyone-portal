@@ -10,6 +10,7 @@ type ApplicationConfig = {
     tagApiBaseUrl: string,
     planApiBaseUrl: string,
     analyticApiBaseUrl: string,
+    pdfUtilsApiBaseUrl: string,
 
 }
 export const applicationConfigLoader = async () => {
@@ -25,6 +26,7 @@ export const applicationConfigLoader = async () => {
         tagApiBaseUrl: import.meta.env.TAG_API_BASE_URL,
         planApiBaseUrl: import.meta.env.PLAN_API_BASE_URL,
         analyticApiBaseUrl: import.meta.env.ANALYTIC_API_BASE_URL,
+        pdfUtilsApiBaseUrl: import.meta.env.PDF_UTILS_API_BASE_URL,
 
     };
     return configData as ApplicationConfig
@@ -58,4 +60,9 @@ export async function getPlanApiBaseUrl() {
 export async function getAnalyticApiBaseUrl() {
     const appConfig = await applicationConfigLoader()
     return appConfig.analyticApiBaseUrl;
+}
+
+export async function getPdfUtilsApiBaseUrl() {
+    const appConfig = await applicationConfigLoader()
+    return appConfig.pdfUtilsApiBaseUrl;
 }

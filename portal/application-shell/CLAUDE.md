@@ -74,6 +74,7 @@ Vite builds **separate bundles** per page, each with its own HTML file. Entries 
 | `plan`          | `plan/index.tsx`          | `plan/index.html`              | Plan list                      |
 | `planDetail`    | `plan/index.tsx`          | `plan/detail.html`             | Plan todo detail               |
 | `analytics`     | `analytics/index.tsx`     | `analytics/index.html`         | Budget expense analytics       |
+| `utilityPdf`    | `utility/index.tsx`       | `utility/pdf-utils/index.html` | Utility: PDF merge + compress  |
 
 Each entry point independently calls `authenticationChecker()` for token auto-refresh and mounts its own React tree into `<div id="app">`. Navigation between pages is full page navigation (HTML links), not client-side routing.
 
@@ -173,6 +174,21 @@ The analytics feature lives in `src/analytics/` and calls `analytic-api` through
 - **Reindex/recovery**: a "Reindex data" section calls `reindexBudgetExpense` → `POST …/reindex` `{fromYear, toYear}` to rebuild the user's projection from budget-api when events were missed. It reuses the year-range validation (max 20 years), shows a spinner + disabled button while running, reports the result via a `Snackbar`, and on success bumps both charts' retry tokens to reload. This is the only mutating call on the page.
 - Label strings come from `messages/bundle/analytics/message_bundle_{en_en,it_it}.yaml`, mapped in `OnlyonePortalPagesConfigMap.analytics()`; the `AnalyticsPageMessageBundle` type in `MessageBundles.ts` keeps producer and consumer in sync (includes the `reindex` group).
 
+### Utility
+
+The Utility section (`src/utility/`) hosts general-purpose tools. `utility/index.tsx` mounts `UtilityApp`, whose router
+maps one path per tool; today only `/utility/pdf-utils/index` → `PdfJoinerPage`. Add a tool by adding a route there, a
+Vite `pages` entry under `utility/`, and its labels in `messages/bundle/utility/`.
+
+- `PdfJoinerPage` (ported from `mrFlick72/pdf-joiner` to MUI): `PdfDropZone` (native drag & drop + hidden file input, no
+  `react-dropzone`), `PdfFileList` (reorder/remove — order is merge order), a compression `FormSelect`
+  (`screen|ebook|printer|prepress`) and a merge button that downloads `merged.pdf`.
+- `pdf-utils/domain/PdfRepository.ts` posts multipart `files` to `${PDF_UTILS_API_BASE_URL}/api/merge?level=…` with
+  the usual bearer/`credentials: include` envelope. The backend is `utility/pdf-utils/` (validates the bearer token —
+  `REQUIRED_ROLE`, default `ROLE_USER` — and allows the shell through `CORS_ALLOWED_ORIGINS`).
+- Reachable from the global nav (`Utility`), the home tile and `components/menu/UtilityPageMenuItem.tsx`. Nested
+  path, so the local nginx `/utility` block uses the budget-style `try_files`.
+
 ### Diagrams
 
 Every analytics diagram is built from the shared components in `src/components/diagram/`; feature code does not import `@mui/x-charts` directly.
@@ -220,4 +236,4 @@ Adding a new dialog or menu item normally means: add the key to the relevant `bu
 
 `environments/.env.development` (and `.env.production`, when present) supply all backend URLs and OAuth2 settings. `vite.config.ts` calls `loadEnv(mode, '../environments', '')` and forwards each value into `define` so it's accessible as `import.meta.env.<NAME>` in source. The build mode (`development` / `production`) is selected by the `--mode` flag in the `build` / `production-build` scripts.
 
-Key config values: `IDP_BASE_URL`, `CLIENT_APPLICATION_ID`, `REDIRECT_URI`, `BUDGET_API_BASE_URL`, `REVENUE_API_BASE_URL`, `ACCOUNT_API_BASE_URL`, `TAG_API_BASE_URL`, `PLAN_API_BASE_URL`, `ANALYTIC_API_BASE_URL`, `AUTHENTICATION_CHECK_INTERVAL`.
+Key config values: `IDP_BASE_URL`, `CLIENT_APPLICATION_ID`, `REDIRECT_URI`, `BUDGET_API_BASE_URL`, `REVENUE_API_BASE_URL`, `ACCOUNT_API_BASE_URL`, `TAG_API_BASE_URL`, `PLAN_API_BASE_URL`, `ANALYTIC_API_BASE_URL`, `PDF_UTILS_API_BASE_URL`, `AUTHENTICATION_CHECK_INTERVAL`.

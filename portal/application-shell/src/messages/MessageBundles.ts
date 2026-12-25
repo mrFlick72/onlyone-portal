@@ -31,6 +31,7 @@ export type MenuMessageBundle = {
     planPageLabel: string;
     accountPageLabel: string;
     analyticsPageLabel: string;
+    utilityPageLabel: string;
     otherFeatureLabel: string;
 };
 
@@ -42,6 +43,7 @@ export type GlobalNavMessageBundle = {
     plans: string;
     account: string;
     analytics: string;
+    utility: string;
 };
 
 /** Yes/No confirm buttons (`YesAndNoButtonGroup`). */
@@ -148,6 +150,7 @@ export type HomeMenuContentMessageBundle = {
     revenue: HomeMenuTileMessageBundle;
     plan: HomeMenuTileMessageBundle;
     analytics: HomeMenuTileMessageBundle;
+    utility: HomeMenuTileMessageBundle;
 };
 
 /* ── composite per-page bundles: returned by OnlyonePortalPagesConfigMap ──── */
@@ -274,6 +277,21 @@ export type ScheduledExpenseDetailPageMessageBundle = {
     saveButtonLabel: string;
     backButtonLabel: string;
     feedback: { success: string; error: string; loadError: string };
+};
+
+export type UtilityPdfPageMessageBundle = {
+    menuMessages: MenuMessageBundle;
+    title: string;
+    description: string;
+    dropZone: { title: string; active: string; browse: string };
+    fileList: { moveUp: string; moveDown: string; remove: string };
+    compression: {
+        label: string;
+        levels: { screen: string; ebook: string; printer: string; prepress: string };
+    };
+    mergeButton: string;
+    merging: string;
+    error: string;
 };
 
 export type AnalyticsPageMessageBundle = {

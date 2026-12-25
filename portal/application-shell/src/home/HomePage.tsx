@@ -12,6 +12,7 @@ import BudgetRevenuePageMenuItem from '../components/menu/BudgetRevenuePageMenuI
 import AccountPageMenuItem from '../components/menu/AccountPageMenuItem';
 import PlanPageMenuItem from '../components/menu/PlanPageMenuItem';
 import AnalyticsPageMenuItem from '../components/menu/AnalyticsPageMenuItem';
+import UtilityPageMenuItem from '../components/menu/UtilityPageMenuItem';
 
 const HomePage: React.FC = () => {
     const configMap = new OnlyonePortalPagesConfigMap();
@@ -33,6 +34,7 @@ const HomePage: React.FC = () => {
                 <BudgetRevenuePageMenuItem text={configMap.budgetExpense(messageRegistry).menuMessages.revenuePageLabel} />
                 <PlanPageMenuItem text={configMap.budgetExpense(messageRegistry).menuMessages.planPageLabel} />
                 <AnalyticsPageMenuItem text={configMap.budgetExpense(messageRegistry).menuMessages.analyticsPageLabel} />
+                <UtilityPageMenuItem text={configMap.budgetExpense(messageRegistry).menuMessages.utilityPageLabel} />
                 <AccountPageMenuItem text={configMap.budgetExpense(messageRegistry).menuMessages.userProfileLabel} />
             </Menu>
 
@@ -42,6 +44,7 @@ const HomePage: React.FC = () => {
                     <HomePageMenuItem content={homeMenuContent.revenue} />
                     <HomePageMenuItem content={homeMenuContent.plan} />
                     <HomePageMenuItem content={homeMenuContent.analytics} />
+                    <HomePageMenuItem content={homeMenuContent.utility} />
                     <HomePageMenuItem content={homeMenuContent.account} />
                 </MenuCardContainer>
             </Container>

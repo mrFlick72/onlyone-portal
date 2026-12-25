@@ -78,7 +78,8 @@ const Menu: React.FC<MenuProps> = ({messages, children, navBarItems, showGlobalN
                                     scheduledExpense: messages.scheduledExpensePageLabel,
                                     plans: messages.planPageLabel,
                                     account: messages.accountPageLabel,
-                                    analytics: messages.analyticsPageLabel
+                                    analytics: messages.analyticsPageLabel,
+                                    utility: messages.utilityPageLabel
                                 }}/>
                             </>}
                         </List>
