@@ -82,6 +82,7 @@ func (p *Processor) compress(ctx context.Context, in, out, level string) error {
 		"-sDEVICE=pdfwrite",
 		"-dCompatibilityLevel=1.5",
 		"-dPDFSETTINGS=/" + level,
+		"-dSAFER", // default since gs 9.50; explicit because inputs are untrusted
 		"-dNOPAUSE",
 		"-dBATCH",
 		"-dQUIET",

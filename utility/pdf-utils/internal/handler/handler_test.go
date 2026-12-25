@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/mrflick72/onlyone-portal/utility/pdf-utils/internal/pdf"
 )
@@ -22,7 +23,7 @@ func denyAll(http.Handler) http.Handler {
 
 func newHandler(authenticate func(http.Handler) http.Handler) *Handler {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(pdf.NewProcessor("ebook"), 10, []string{"https://shell.example"}, authenticate, log)
+	return New(pdf.NewProcessor("ebook"), Limits{MaxUploadMB: 10, MaxConcurrentJobs: 1, ProcessingTimeout: time.Minute}, []string{"https://shell.example"}, authenticate, log)
 }
 
 func newTestHandler() *Handler { return newHandler(allowAll) }
@@ -125,5 +126,17 @@ func TestMergeIsAuthenticatedButHealthIsNot(t *testing.T) {
 	h.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/health", nil))
 	if health.Code != http.StatusOK {
 		t.Fatalf("health status = %d, want %d", health.Code, http.StatusOK)
+	}
+}
+
+func TestMergeRejectsWhenAllJobSlotsAreBusy(t *testing.T) {
+	h := newTestHandler()
+	h.jobs <- struct{}{} // the only slot is taken
+
+	rec := httptest.NewRecorder()
+	h.Routes().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/merge", nil))
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
 	}
 }

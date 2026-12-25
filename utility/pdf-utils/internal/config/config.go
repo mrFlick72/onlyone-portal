@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config holds runtime configuration sourced from environment variables.
@@ -22,6 +23,12 @@ type Config struct {
 	IDPJWKSEndpoint string
 	// RequiredRole is the authority a token must carry to use the API.
 	RequiredRole string
+	// MaxConcurrentJobs bounds how many merges run at once; further requests
+	// get 503 instead of queueing, so memory and disk use stay bounded.
+	MaxConcurrentJobs int64
+	// ProcessingTimeout caps one merge + compression; Ghostscript is killed
+	// when it expires.
+	ProcessingTimeout time.Duration
 }
 
 // Load reads configuration from the environment, applying defaults for any
@@ -34,6 +41,8 @@ func Load() Config {
 		CORSAllowedOrigins: envList("CORS_ALLOWED_ORIGINS"),
 		IDPJWKSEndpoint:    os.Getenv("IDP_JWKS_ENDPOINT"),
 		RequiredRole:       envOr("REQUIRED_ROLE", "ROLE_USER"),
+		MaxConcurrentJobs:  envInt("MAX_CONCURRENT_JOBS", 2),
+		ProcessingTimeout:  time.Duration(envInt("PROCESSING_TIMEOUT_SECONDS", 120)) * time.Second,
 	}
 }
 

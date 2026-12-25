@@ -8,6 +8,9 @@ Merges uploaded PDFs in-process with [pdfcpu](https://github.com/pdfcpu/pdfcpu),
 result with [Ghostscript](https://www.ghostscript.com/). If `gs` is missing it returns the merged,
 uncompressed PDF instead of failing.
 
+Inputs are untrusted: Ghostscript runs with `-dSAFER`, uploads are kept in RAM only up to 32 MB (the
+rest spills to `/tmp`), jobs are capped and time-limited, and the image runs as non-root uid 65532.
+
 ## API
 
 ```
@@ -41,5 +44,7 @@ docker build -t pdf-utils .
 | `CORS_ALLOWED_ORIGINS` | (none)  | Comma-separated browser origins allowed cross-origin (the shell) |
 | `IDP_JWKS_ENDPOINT`    | —       | **Required.** vauthenticator JWKS URL; startup fails without it   |
 | `REQUIRED_ROLE`        | `ROLE_USER` | Authority a token must carry to use `/api/*`                  |
+| `MAX_CONCURRENT_JOBS`  | `2`     | Merges running at once; further requests get 503                  |
+| `PROCESSING_TIMEOUT_SECONDS` | `120` | Cap on one merge + compression; Ghostscript is killed past it |
 
 Presets (`screen` < `ebook` < `printer` < `prepress`) map to Ghostscript's `-dPDFSETTINGS`.

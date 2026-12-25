@@ -13,6 +13,8 @@ FROM alpine:3.20
 # Ghostscript performs the PDF compression pass.
 RUN apk add --no-cache ghostscript
 COPY --from=build /out/server /usr/local/bin/server
+# Numeric non-root user, so Kubernetes runAsNonRoot can verify it.
+USER 65532:65532
 ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["server"]

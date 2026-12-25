@@ -36,7 +36,11 @@ func main() {
 	}
 
 	proc := pdf.NewProcessor(cfg.GSSettings)
-	h := handler.New(proc, cfg.MaxUploadMB, cfg.CORSAllowedOrigins, auth.Middleware(keySet, cfg.RequiredRole, log), log)
+	h := handler.New(proc, handler.Limits{
+		MaxUploadMB:       cfg.MaxUploadMB,
+		MaxConcurrentJobs: cfg.MaxConcurrentJobs,
+		ProcessingTimeout: cfg.ProcessingTimeout,
+	}, cfg.CORSAllowedOrigins, auth.Middleware(keySet, cfg.RequiredRole, log), log)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

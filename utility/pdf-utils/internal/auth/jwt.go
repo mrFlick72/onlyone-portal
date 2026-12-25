@@ -79,7 +79,7 @@ func Middleware(keySet jwk.Set, requiredRole string, log *slog.Logger) func(http
 
 			authorities, ok := authoritiesOf(token)
 			if !ok || !slices.Contains(authorities, requiredRole) {
-				reject(w, log, http.StatusForbidden, "user lacks required authority", "user", userName, "role", requiredRole)
+				reject(w, log, http.StatusForbidden, "token lacks required authority", "role", requiredRole)
 				return
 			}
 

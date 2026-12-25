@@ -2,6 +2,7 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/mrflick72/onlyone-portal/utility/pdf-utils/internal/pdf"
 )
@@ -17,16 +19,35 @@ import (
 // Handler holds the dependencies shared by the HTTP handlers.
 type Handler struct {
 	processor      *pdf.Processor
-	maxUploadMB    int64
 	allowedOrigins []string
 	authenticate   func(http.Handler) http.Handler
+	limits         Limits
+	jobs           chan struct{} // semaphore: one slot per running merge
 	log            *slog.Logger
 }
 
+// Limits bound the work one instance accepts from untrusted uploads.
+type Limits struct {
+	MaxUploadMB       int64
+	MaxConcurrentJobs int64
+	ProcessingTimeout time.Duration
+}
+
+// multipartMemory is how much of an upload ParseMultipartForm keeps in RAM;
+// the rest spills to temp files.
+const multipartMemory = 32 << 20
+
 // New constructs a Handler. authenticate guards every /api route; /health
 // stays open for probes.
-func New(processor *pdf.Processor, maxUploadMB int64, allowedOrigins []string, authenticate func(http.Handler) http.Handler, log *slog.Logger) *Handler {
-	return &Handler{processor: processor, maxUploadMB: maxUploadMB, allowedOrigins: allowedOrigins, authenticate: authenticate, log: log}
+func New(processor *pdf.Processor, limits Limits, allowedOrigins []string, authenticate func(http.Handler) http.Handler, log *slog.Logger) *Handler {
+	return &Handler{
+		processor:      processor,
+		allowedOrigins: allowedOrigins,
+		authenticate:   authenticate,
+		limits:         limits,
+		jobs:           make(chan struct{}, limits.MaxConcurrentJobs),
+		log:            log,
+	}
 }
 
 // Routes returns an http.Handler with all routes registered.
@@ -47,10 +68,20 @@ func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 // preserved), merges them, compresses the result, and streams back the PDF.
 // An optional "level" query parameter selects the Ghostscript preset.
 func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
-	maxBytes := h.maxUploadMB << 20
+	// Take a job slot before reading the upload, so rejected requests cost
+	// neither disk nor CPU.
+	select {
+	case h.jobs <- struct{}{}:
+		defer func() { <-h.jobs }()
+	default:
+		h.fail(w, http.StatusServiceUnavailable, "busy, try again shortly", nil)
+		return
+	}
+
+	maxBytes := h.limits.MaxUploadMB << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 
-	if err := r.ParseMultipartForm(maxBytes); err != nil {
+	if err := r.ParseMultipartForm(multipartMemory); err != nil {
 		h.fail(w, http.StatusBadRequest, "upload too large or malformed", err)
 		return
 	}
@@ -67,6 +98,7 @@ func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer os.RemoveAll(workDir)
+	defer r.MultipartForm.RemoveAll()
 
 	// Persist uploads to disk in request order; Ghostscript and pdfcpu both
 	// operate on file paths, and pdfcpu merges in the order given.
@@ -84,7 +116,9 @@ func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
 		inFiles = append(inFiles, dst)
 	}
 
-	out, err := h.processor.MergeAndCompress(r.Context(), workDir, inFiles, r.URL.Query().Get("level"))
+	ctx, cancel := context.WithTimeout(r.Context(), h.limits.ProcessingTimeout)
+	defer cancel()
+	out, err := h.processor.MergeAndCompress(ctx, workDir, inFiles, r.URL.Query().Get("level"))
 	if err != nil {
 		h.fail(w, http.StatusUnprocessableEntity, "could not process PDFs", err)
 		return
