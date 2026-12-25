@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this module is
 
-Shared Go library providing cross-cutting concerns (HTTP server bootstrap, JWT auth, caching, OpenTelemetry, AWS/HTTP clients, symmetric crypto) consumed by every Gin-based service in OnlyOne Portal (`budget-api`, `tag-api`, `account-api`, `plan-api`). Those services pull this in via a local `replace` directive with no version pinning — **any breaking change to an exported method signature breaks every consumer's build immediately.** When extending an existing interface, widen it additively (add new methods) rather than changing existing signatures — see `docs/adr/0001-additive-cache-provider-interface.md` for the precedent and reasoning.
+Shared Go library providing cross-cutting concerns (HTTP server bootstrap, JWT auth, caching, OpenTelemetry, AWS/HTTP clients, symmetric crypto) consumed by every Gin-based service in OnlyOne Portal (`budget-api`, `tag-api`, `account-api`, `plan-api`, `pdf-utils`). Those services pull this in via a local `replace` directive with no version pinning — **any breaking change to an exported method signature breaks every consumer's build immediately.** When extending an existing interface, widen it additively (add new methods) rather than changing existing signatures — see `docs/adr/0001-additive-cache-provider-interface.md` for the precedent and reasoning.
 
 For full package-by-package API reference and config YAML reference, see `readme.md`. For caching domain vocabulary (Layered Cache, L1/L2, Backfill, Fail-open, Namespace), see `CONTEXT.md`. This file covers commands and architecture not already spelled out there.
 

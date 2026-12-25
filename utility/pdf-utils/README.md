@@ -1,50 +1,55 @@
 # pdf-utils
 
-General-purpose PDF API for the OnlyOne Portal **Utility** section. Imported from
+General-purpose PDF API for the OnlyOne Portal **Utility** section, built on the shared
+[golang-web-framework](../../core-services/golang-web-framework) like plan-api. Imported from
 [`mrFlick72/pdf-joiner`](https://github.com/mrFlick72/pdf-joiner) (backend only — the UI lives in the
 application shell at `portal/application-shell/src/utility/`).
 
-Merges uploaded PDFs in-process with [pdfcpu](https://github.com/pdfcpu/pdfcpu), then compresses the
-result with [Ghostscript](https://www.ghostscript.com/). If `gs` is missing it returns the merged,
-uncompressed PDF instead of failing.
-
-Inputs are untrusted: Ghostscript runs with `-dSAFER`, uploads are kept in RAM only up to 32 MB (the
-rest spills to `/tmp`), jobs are capped and time-limited, and the image runs as non-root uid 65532.
+Ghostscript merges the uploaded PDFs in order and compresses the result in one run. If `gs` is missing
+(local dev) pdfcpu merges them, uncompressed.
 
 ## API
 
 ```
 POST /api/merge?level=<screen|ebook|printer|prepress>
+  Authorization: Bearer <vauthenticator access token>
   Content-Type: multipart/form-data
   Field: files  (one or more PDFs, order preserved)
   Response: application/pdf (merged.pdf)
 
-GET /health  -> 200 ok
+GET /management/health  -> 200 {"status":"UP"}   (framework, unauthenticated)
 ```
 
-`/api/*` requires `Authorization: Bearer <vauthenticator access token>`, checked with the same rules as the shared
-Go framework: 401 if the token is missing, invalid, expired or has no `user_name`; 403 if `authorities` lacks
-`REQUIRED_ROLE`. `/health` is open.
+Authentication, CORS, access logs and OpenTelemetry come from the framework's `WebServerProvisioner`:
+401 for a missing/invalid token, 403 without `user.required-role`.
+
+Inputs are untrusted: every upload must start with `%PDF-` (else 400) so only Ghostscript's PDF interpreter
+runs, gs runs with `-dSAFER`, at most 32 MB of an upload stays in RAM, jobs are capped and time-limited, and
+the image runs as non-root uid 65532.
 
 ## Run
 
 ```bash
-IDP_JWKS_ENDPOINT=http://local.api.vauthenticator.com:9090/oauth2/jwks go run ./cmd/server   # :8080, Go 1.24+, optionally Ghostscript
+CONFIG_FILE_LOCATION=test/application.yml go run .   # needs Go 1.25+, optionally Ghostscript
 go test ./...
-docker build -t pdf-utils .
+
+# image (what the build pipeline does: compile from the repo checkout, then a runtime-only image)
+CGO_ENABLED=0 GOOS=linux go build -o app . && docker build -t pdf-utils .
 ```
 
 ## Configuration
 
-| Variable               | Default | Description                                                       |
-|------------------------|---------|-------------------------------------------------------------------|
-| `PORT`                 | `8080`  | HTTP listen port                                                  |
-| `GS_SETTINGS`          | `ebook` | Default compression preset when a request omits `level`           |
-| `MAX_UPLOAD_MB`        | `200`   | Max total upload size in MB                                       |
-| `CORS_ALLOWED_ORIGINS` | (none)  | Comma-separated browser origins allowed cross-origin (the shell) |
-| `IDP_JWKS_ENDPOINT`    | —       | **Required.** vauthenticator JWKS URL; startup fails without it   |
-| `REQUIRED_ROLE`        | `ROLE_USER` | Authority a token must carry to use `/api/*`                  |
-| `MAX_CONCURRENT_JOBS`  | `2`     | Merges running at once; further requests get 503                  |
-| `PROCESSING_TIMEOUT_SECONDS` | `120` | Cap on one merge + compression; Ghostscript is killed past it |
+YAML at `CONFIG_FILE_LOCATION` (see `test/application.yml`). Framework keys (`server.*`, `idp.jwks-endpoint`,
+`user.required-role`, `cors.allowed.origins`, `logger.*`, `otel.*`) are documented in the framework's readme.
+pdf-utils sets two of them on purpose and adds its own:
+
+| Key                       | Default | Description                                                             |
+|---------------------------|---------|-------------------------------------------------------------------------|
+| `server.read-timeout`     | `30s`   | **Raise it** (e.g. `5m`): bounds a slow upload                          |
+| `server.write-timeout`    | `30s`   | **Raise it** (e.g. `12m`): counted from the request headers, so it must cover upload + processing + download |
+| `pdf.gs-settings`         | `ebook` | Default preset when a request omits `level`                             |
+| `pdf.max-upload-mb`       | `200`   | Max total upload size per request                                       |
+| `pdf.max-concurrent-jobs` | `2`     | Merges running at once; further requests get 503                        |
+| `pdf.processing-timeout`  | `2m`    | Cap on one merge + compression; Ghostscript is killed past it           |
 
 Presets (`screen` < `ebook` < `printer` < `prepress`) map to Ghostscript's `-dPDFSETTINGS`.

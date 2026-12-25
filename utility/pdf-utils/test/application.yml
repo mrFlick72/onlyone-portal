@@ -1,0 +1,25 @@
+# Local run: CONFIG_FILE_LOCATION=test/application.yml go run .
+server:
+  port: 8090
+  # A 200 MB upload plus Ghostscript outlasts the framework's 30s defaults.
+  read-timeout: 5m    # bounds a slow upload
+  write-timeout: 12m  # counted from the request headers: upload + processing + download
+
+idp:
+  jwks-endpoint: http://local.api.vauthenticator.com:9090/oauth2/jwks
+
+user:
+  required-role: ROLE_USER
+
+cors:
+  allowed:
+    origins: http://local.onlyone-portal.com:8070
+
+logger:
+  level: info
+
+pdf:
+  gs-settings: ebook          # default preset when a request sends no level
+  max-upload-mb: 200          # total upload size per request
+  max-concurrent-jobs: 2      # further requests get 503
+  processing-timeout: 2m      # Ghostscript is killed past this

@@ -184,8 +184,8 @@ Vite `pages` entry under `utility/`, and its labels in `messages/bundle/utility/
   `react-dropzone`), `PdfFileList` (reorder/remove — order is merge order), a compression `FormSelect`
   (`screen|ebook|printer|prepress`) and a merge button that downloads `merged.pdf`.
 - `pdf-utils/domain/PdfRepository.ts` posts multipart `files` to `${PDF_UTILS_API_BASE_URL}/api/merge?level=…` with
-  the usual bearer/`credentials: include` envelope. The backend is `utility/pdf-utils/` (validates the bearer token —
-  `REQUIRED_ROLE`, default `ROLE_USER` — and allows the shell through `CORS_ALLOWED_ORIGINS`).
+  the usual bearer/`credentials: include` envelope. The backend is `utility/pdf-utils/`, a shared-framework Gin service: it
+  validates the bearer token (`user.required-role`) and allows the shell through `cors.allowed.origins`.
 - Reachable from the global nav (`Utility`), the home tile and `components/menu/UtilityPageMenuItem.tsx`. Nested
   path, so the local nginx `/utility` block uses the budget-style `try_files`.
 
