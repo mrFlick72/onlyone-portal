@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
@@ -25,6 +26,12 @@ func setupMeterProvider(ctx context.Context, cfg otelConfig, res *resource.Resou
 		metric.WithResource(res),
 	)
 	otel.SetMeterProvider(mp)
+
+	// Go runtime metrics: go.memory.*, go.goroutine.count, go.processor.limit, go.config.gogc
+	if err := runtime.Start(runtime.WithMeterProvider(mp)); err != nil {
+		_ = mp.Shutdown(ctx)
+		return nil, fmt.Errorf("otel: runtime metrics: %w", err)
+	}
 
 	return func(ctx context.Context) error {
 		logger.LogInfofFor("Shutting down OTel MeterProvider")
