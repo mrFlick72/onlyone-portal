@@ -18,6 +18,9 @@ internal/pdf/       # pdfcpu merge + Ghostscript compression wrapper
   does. Unlike upstream pdf-joiner (pdfcpu merge → gs compress), the merge is done by Ghostscript too: a subprocess
   can be killed when the processing deadline expires, an in-process pdfcpu merge of a hostile file cannot. pdfcpu
   merges only when `gs` is missing (local dev); do not move merging back in-process.
+- **Only real PDFs reach Ghostscript.** gs picks its interpreter from the content, so every upload must start
+  with `%PDF-` at offset 0 (`hasPDFSignature`), or it is rejected with 400; otherwise a renamed PostScript
+  program would run in gs's PostScript interpreter. Keep this check if the upload path changes.
 - **Temp files, not in-memory buffers.** Ghostscript needs file paths: uploads go to `os.MkdirTemp`, removed
   in a `defer`. Do not stream PDFs through Ghostscript's stdin/stdout.
 - **Order preservation.** Files are merged in upload order. Do not sort or deduplicate server-side.

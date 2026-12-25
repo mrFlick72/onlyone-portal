@@ -114,7 +114,7 @@ func (h *Handler) merge(w http.ResponseWriter, r *http.Request) {
 	// operate on file paths, and pdfcpu merges in the order given.
 	inFiles := make([]string, 0, len(files))
 	for i, fh := range files {
-		if !strings.EqualFold(filepath.Ext(fh.Filename), ".pdf") {
+		if !strings.EqualFold(filepath.Ext(fh.Filename), ".pdf") || !hasPDFSignature(fh) {
 			h.fail(w, http.StatusBadRequest, fmt.Sprintf("%q is not a PDF", fh.Filename), nil)
 			return
 		}
@@ -160,6 +160,23 @@ func (h *Handler) stream(w http.ResponseWriter, path string) {
 		// Headers are already sent, so we can only log a streaming failure.
 		h.log.Error("streaming result failed", "err", err)
 	}
+}
+
+// hasPDFSignature reports whether the upload starts with "%PDF-" at offset 0.
+// Ghostscript picks its interpreter from the content, not the name: anything
+// else (e.g. PostScript renamed to .pdf) would run in its PostScript
+// interpreter, so it must never reach gs.
+func hasPDFSignature(fh *multipart.FileHeader) bool {
+	f, err := fh.Open()
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, 5)
+	if _, err := io.ReadFull(f, head); err != nil {
+		return false
+	}
+	return string(head) == "%PDF-"
 }
 
 func saveUpload(fh *multipart.FileHeader, dst string) error {

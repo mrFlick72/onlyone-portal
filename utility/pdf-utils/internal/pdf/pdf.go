@@ -6,6 +6,7 @@
 package pdf
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -103,8 +104,25 @@ func (p *Processor) mergeAndCompress(ctx context.Context, workDir string, inFile
 	// On deadline: SIGTERM first, SIGKILL if still running after WaitDelay.
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = 5 * time.Second
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("ghostscript: %w: %s", err, output)
+	// Keep only the start of gs's output: a hostile file must not make it fill
+	// memory with diagnostics.
+	output := &cappedBuffer{max: 64 << 10}
+	cmd.Stdout, cmd.Stderr = output, output
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("ghostscript: %w: %s", err, output.buf.Bytes())
 	}
 	return nil
+}
+
+// cappedBuffer keeps the first max bytes written to it and discards the rest.
+type cappedBuffer struct {
+	buf bytes.Buffer
+	max int
+}
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {
+	if room := c.max - c.buf.Len(); room > 0 {
+		c.buf.Write(p[:min(len(p), room)])
+	}
+	return len(p), nil
 }

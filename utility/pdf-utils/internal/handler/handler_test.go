@@ -140,3 +140,32 @@ func TestMergeRejectsWhenAllJobSlotsAreBusy(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
 	}
 }
+
+func TestMergeRejectsFilesWithoutPDFSignature(t *testing.T) {
+	cases := map[string]string{
+		"postscript named .pdf": "%!PS-Adobe-3.0\n(hi) print\n",
+		"leading bytes":         " %PDF-1.4\n",
+		"too short":             "%PD",
+	}
+	for name, content := range cases {
+		t.Run(name, func(t *testing.T) {
+			var body bytes.Buffer
+			mw := multipart.NewWriter(&body)
+			part, err := mw.CreateFormFile("files", "doc.pdf")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.WriteString(part, content)
+			_ = mw.Close()
+
+			req := httptest.NewRequest(http.MethodPost, "/api/merge", &body)
+			req.Header.Set("Content-Type", mw.FormDataContentType())
+			rec := httptest.NewRecorder()
+			newTestHandler().Routes().ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+			}
+		})
+	}
+}
