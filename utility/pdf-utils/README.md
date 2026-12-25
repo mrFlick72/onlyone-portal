@@ -3,7 +3,7 @@
 General-purpose PDF API for the OnlyOne Portal **Utility** section, built on the shared
 [golang-web-framework](../../core-services/golang-web-framework) like plan-api. Imported from
 [`mrFlick72/pdf-joiner`](https://github.com/mrFlick72/pdf-joiner) (backend only — the UI lives in the
-application shell at `portal/application-shell/src/utility/`).
+application shell at `portal/application-shell/src/utility/`). Hexagonal like plan-api: see `AGENTS.md`.
 
 Ghostscript merges the uploaded PDFs in order and compresses the result in one run. If `gs` is missing
 (local dev) pdfcpu merges them, uncompressed.
@@ -31,7 +31,7 @@ the image runs as non-root uid 65532.
 
 ```bash
 CONFIG_FILE_LOCATION=test/application.yml go run .   # needs Go 1.25+, optionally Ghostscript
-go test ./...
+go test -tags test ./...   # fixtures in internal/test are behind the test tag
 
 # image (what the build pipeline does: compile from the repo checkout, then a runtime-only image)
 CGO_ENABLED=0 GOOS=linux go build -o app . && docker build -t pdf-utils .

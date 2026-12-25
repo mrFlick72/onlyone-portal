@@ -10,7 +10,7 @@ func main() {
 	engine := server.WebServerProvisioner{}
 	ginEngine := engine.ConfigureEngine()
 
-	pdf.RegisterEndpoints(ginEngine, config.NewProcessor(), config.NewLimits())
+	pdf.RegisterEndpoints(ginEngine, config.NewMergeService(), config.NewLimits())
 
 	engine.StartEngine()
 }
