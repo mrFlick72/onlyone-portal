@@ -62,7 +62,12 @@ export async function getAnalyticApiBaseUrl() {
     return appConfig.analyticApiBaseUrl;
 }
 
+// Throws rather than returning undefined: a missing value would turn into a
+// relative "undefined/api/..." URL that the CDN answers with an S3 error.
 export async function getPdfUtilsApiBaseUrl() {
     const appConfig = await applicationConfigLoader()
+    if (!appConfig.pdfUtilsApiBaseUrl) {
+        throw new Error("PDF_UTILS_API_BASE_URL is not configured in this build");
+    }
     return appConfig.pdfUtilsApiBaseUrl;
 }
