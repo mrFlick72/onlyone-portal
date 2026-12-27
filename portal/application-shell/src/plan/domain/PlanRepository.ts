@@ -95,7 +95,7 @@ export async function removeTodo(planId: string, todoId: string) {
 
 export async function changeTodoStatus(planId: string, todoId: string, status: TodoStatus) {
     const baseUrl = await getPlanApiBaseUrl();
-    return fetch(`${TODO_URI(baseUrl, planId, todoId)}/status`, {
+    return fetch(`${baseUrl}/api/plan/${planId}/todo/${todoId}/status`, {
         method: "PUT",
         credentials: 'include',
         headers: authHeaders({ 'Content-Type': 'application/json' }),

@@ -4,7 +4,7 @@
   "description": "onlyone PortalBudget UI",
   "scripts": {
     "build": "vite build --mode development",
-    "production-build": "vite build --mode production",
+    "production-build": "node telemetry/check-calls.mjs && vite build --mode production",
     "dev": "vite",
     "type-check": "tsc --noEmit"
   },
