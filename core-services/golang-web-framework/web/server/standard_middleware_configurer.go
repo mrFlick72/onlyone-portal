@@ -34,7 +34,7 @@ func (c *StandardMiddlewareConfigurer) Configure() error {
 	skipPaths := accessLogSkipPaths(configurationManager.GetConfigBoolFor("server.access-log.health-check-logging-enabled"))
 	c.wsp.engine.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: skipPaths}))
 	c.wsp.engine.Use(gin.Recovery())
-	c.wsp.engine.Use(corsConfigurer())
+	c.wsp.engine.Use(corsConfigurer(configurationManager.GetConfigFor("cors.allowed.origins")))
 	return nil
 }
 
@@ -54,11 +54,14 @@ func accessLogSkipPaths(healthCheckLoggingEnabled bool) []string {
 	return []string{healthCheckPath}
 }
 
-func corsConfigurer() gin.HandlerFunc {
+// corsConfigurer answers the browser's CORS questions. traceparent carries the
+// trace of a page into the API: a browser asks before sending it, and blocks
+// the call when it is not allowed here.
+func corsConfigurer(allowedOrigins string) gin.HandlerFunc {
 	return cors.New(cors.Config{
-		AllowOrigins:     strings.Split(configurationManager.GetConfigFor("cors.allowed.origins"), ","),
+		AllowOrigins:     strings.Split(allowedOrigins, ","),
 		AllowMethods:     []string{"GET", "PUT", "POST", "DELETE", "PATCH", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Authorization", "Content-Type", "Accept"},
+		AllowHeaders:     []string{"Origin", "Authorization", "Content-Type", "Accept", "traceparent"},
 		AllowCredentials: true,
 		MaxAge:           60 * time.Minute,
 	})
