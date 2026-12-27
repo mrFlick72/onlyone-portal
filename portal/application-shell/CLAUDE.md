@@ -232,8 +232,17 @@ Pages load the registry once in a `useEffect` (`setMessageRegistry(getAllMessage
 
 Adding a new dialog or menu item normally means: add the key to the relevant `bundle/<feature>/message_bundle_*.yaml` (both `en_en` and `it_it`), map it in `OnlyonePortalPagesConfigMap.tsx`, and — if it introduces a new label object — declare its type in `MessageBundles.ts`.
 
+### Browser Telemetry
+
+With `TELEMETRY_COLLECTOR_URL` set, every page loads VAuthenticator's telemetry script and sends one trace for each page opened, with its load, clicks, uncaught errors and API calls (ADR 0003). Without it, as in local development, the pages carry nothing of it.
+
+- **A new page**: give it a `name` in the `pages` map of `vite.config.ts`, from `a-z`, `0-9` and spaces.
+- **A new API call**: add its path to `telemetry/calls.json`. `production-build` runs `telemetry/check-calls.mjs`, which fails when a call is missing there; it reads the path from the code, so write it in the `fetch` or in a constant or function of the same file.
+- **A new API**: add the name of its base URL to `SERVERS` in `telemetry/telemetryTag.ts`, and allow `traceparent` in its CORS before the shell is deployed, or the browser blocks its calls. The Go framework allows it.
+- **A new version of the script**: `telemetry/update-script.sh <VAuthenticator release>`. `public/telemetry/vauthenticator-telemetry.js` is a copy: never edit it. `telemetry/script-version.txt` says which version it is.
+
 ### Environment Config
 
 `environments/.env.development` (and `.env.production`, when present) supply all backend URLs and OAuth2 settings. `vite.config.ts` calls `loadEnv(mode, '../environments', '')` and forwards each value into `define` so it's accessible as `import.meta.env.<NAME>` in source. The build mode (`development` / `production`) is selected by the `--mode` flag in the `build` / `production-build` scripts.
 
-Key config values: `IDP_BASE_URL`, `CLIENT_APPLICATION_ID`, `REDIRECT_URI`, `BUDGET_API_BASE_URL`, `REVENUE_API_BASE_URL`, `ACCOUNT_API_BASE_URL`, `TAG_API_BASE_URL`, `PLAN_API_BASE_URL`, `ANALYTIC_API_BASE_URL`, `PDF_UTILS_API_BASE_URL`, `AUTHENTICATION_CHECK_INTERVAL`.
+Key config values: `IDP_BASE_URL`, `CLIENT_APPLICATION_ID`, `REDIRECT_URI`, `BUDGET_API_BASE_URL`, `REVENUE_API_BASE_URL`, `ACCOUNT_API_BASE_URL`, `TAG_API_BASE_URL`, `PLAN_API_BASE_URL`, `ANALYTIC_API_BASE_URL`, `PDF_UTILS_API_BASE_URL`, `AUTHENTICATION_CHECK_INTERVAL`. Optional, for telemetry: `TELEMETRY_COLLECTOR_URL`, `TELEMETRY_SERVICE`, `TELEMETRY_VISIT_DOMAIN`, `TELEMETRY_INGEST_KEY`; they are written into the HTML, not into `import.meta.env`.

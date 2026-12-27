@@ -26,8 +26,7 @@ export async function saveBudgetExpense(budgetExpense: BudgetExpense) {
 
 export async function findBudgetExpense(searchCriteria: BudgetExpenseSearchCriteria): Promise<SpentBudget> {
     const baseUrl = await getBudgetApiBaseUrl();
-    let baseUri = BUDGET_EXPENSE_URI(baseUrl);
-    const response = await fetch(baseUri, {
+    const response = await fetch(BUDGET_EXPENSE_URI(baseUrl), {
         method: "PUT",
         credentials: 'include',
         headers: {
@@ -42,7 +41,7 @@ export async function findBudgetExpense(searchCriteria: BudgetExpenseSearchCrite
 
 export async function deleteBudgetExpense(budgetExpenseId: string) {
     const baseUrl = await getBudgetApiBaseUrl();
-    return fetch([BUDGET_EXPENSE_URI(baseUrl), budgetExpenseId].join("/"), {
+    return fetch(BUDGET_EXPENSE_URI(baseUrl, budgetExpenseId), {
         headers: {
             'Authorization': `Bearer ${window.sessionStorage.getItem("ACCESS_TOKEN")}`,
             'Content-Type': 'application/json',
