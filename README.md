@@ -2,6 +2,12 @@
 
 OnlyOne Portal is a cloud-native personal portal made of a React application shell and several backend services. The current feature set covers account management, budget expense/revenue tracking, attachment handling, tag search, and plan/todo management.
 
+## Architecture
+
+![OnlyOne Portal architecture](images/onlyone-portal-architecture.png)
+
+To change the diagram, edit [`images/onlyone-portal-architecture.drawio`](images/onlyone-portal-architecture.drawio) in draw.io, then export it over the PNG with "Include a copy of my diagram" selected.
+
 ## Modules
 
 | Path | Purpose |
