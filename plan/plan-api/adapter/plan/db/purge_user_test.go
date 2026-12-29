@@ -16,22 +16,22 @@ func TestPurgeUser(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		p := test.ANewPlan()
 		p.UserName = "alice"
-		id, err := repo.CreateNewPlan(p)
+		id, err := repo.CreateNewPlan(t.Context(), p)
 		require.NoError(t, err)
-		require.NoError(t, repo.AddTodo(id, test.ANewTodoWith("alice todo")))
+		require.NoError(t, repo.AddTodo(t.Context(), id, test.ANewTodoWith("alice todo")))
 		aliceIds = append(aliceIds, id)
 	}
 	bobPlan := test.ANewPlan()
 	bobPlan.UserName = "bob"
-	bobId, err := repo.CreateNewPlan(bobPlan)
+	bobId, err := repo.CreateNewPlan(t.Context(), bobPlan)
 	require.NoError(t, err)
-	require.NoError(t, repo.AddTodo(bobId, test.ANewTodoWith("bob todo")))
+	require.NoError(t, repo.AddTodo(t.Context(), bobId, test.ANewTodoWith("bob todo")))
 
-	purged, err := repo.PurgeUser("alice")
+	purged, err := repo.PurgeUser(t.Context(), "alice")
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, purged)
-	alicePlans, err := repo.GetAllPlanBy("alice")
+	alicePlans, err := repo.GetAllPlanBy(t.Context(), "alice")
 	require.NoError(t, err)
 	assert.Empty(t, alicePlans)
 
@@ -44,6 +44,6 @@ func TestPurgeUser(t *testing.T) {
 		assert.Equal(t, 0, n)
 	}
 
-	_, err = repo.GetPlan(bobId, "bob")
+	_, err = repo.GetPlan(t.Context(), bobId, "bob")
 	assert.NoError(t, err)
 }

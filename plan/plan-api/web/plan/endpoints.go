@@ -39,7 +39,7 @@ func (e *PlanEndpoints) getAll(c *gin.Context) {
 		c.Status(http.StatusUnauthorized)
 		return
 	}
-	plans, err := e.repository.GetAllPlanBy(*user.UserName)
+	plans, err := e.repository.GetAllPlanBy(ctx, *user.UserName)
 	if err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
@@ -55,7 +55,7 @@ func (e *PlanEndpoints) getOne(c *gin.Context) {
 		c.Status(http.StatusUnauthorized)
 		return
 	}
-	p, err := e.repository.GetPlan(c.Param("id"), *user.UserName)
+	p, err := e.repository.GetPlan(ctx, c.Param("id"), *user.UserName)
 	if err != nil {
 		c.Status(http.StatusNotFound)
 		return
@@ -76,7 +76,7 @@ func (e *PlanEndpoints) save(c *gin.Context) {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	planId, err := e.repository.CreateNewPlan(toPlanDomain(&rep, *user.UserName))
+	planId, err := e.repository.CreateNewPlan(ctx, toPlanDomain(&rep, *user.UserName))
 	if err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
@@ -105,7 +105,7 @@ func (e *PlanEndpoints) addTodo(c *gin.Context) {
 		Content:  rep.Content,
 		Status:   plan.StatusTodo,
 	}
-	if err := e.repository.AddTodo(c.Param("id"), t); err != nil {
+	if err := e.repository.AddTodo(ctx, c.Param("id"), t); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
 		return
@@ -114,7 +114,8 @@ func (e *PlanEndpoints) addTodo(c *gin.Context) {
 }
 
 func (e *PlanEndpoints) removeTodo(c *gin.Context) {
-	if err := e.repository.RemoveTodo(c.Param("id"), c.Param("todoId")); err != nil {
+	ctx := e.factory.CreateContextFromGin(c)
+	if err := e.repository.RemoveTodo(ctx, c.Param("id"), c.Param("todoId")); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
 		return
@@ -141,7 +142,7 @@ func (e *PlanEndpoints) updateTodo(c *gin.Context) {
 		Date:     clock.ParseDateFor(rep.Date),
 		Content:  rep.Content,
 	}
-	if err := e.repository.UpdateTodo(c.Param("id"), t); err != nil {
+	if err := e.repository.UpdateTodo(ctx, c.Param("id"), t); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
 		return
@@ -169,7 +170,7 @@ func (e *PlanEndpoints) changeTodoStatus(c *gin.Context) {
 	}
 	planId := c.Param("id")
 	todoId := c.Param("todoId")
-	p, err := e.repository.GetPlan(planId, *user.UserName)
+	p, err := e.repository.GetPlan(ctx, planId, *user.UserName)
 	if err != nil {
 		c.Status(http.StatusNotFound)
 		return
@@ -189,7 +190,7 @@ func (e *PlanEndpoints) changeTodoStatus(c *gin.Context) {
 		c.Status(http.StatusConflict)
 		return
 	}
-	if err := e.repository.UpdateTodoStatus(planId, todoId, target); err != nil {
+	if err := e.repository.UpdateTodoStatus(ctx, planId, todoId, target); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
 		return
@@ -204,7 +205,7 @@ func (e *PlanEndpoints) delete(c *gin.Context) {
 		c.Status(http.StatusUnauthorized)
 		return
 	}
-	if err := e.repository.DeletePlan(c.Param("id"), *user.UserName); err != nil {
+	if err := e.repository.DeletePlan(ctx, c.Param("id"), *user.UserName); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
 		return

@@ -8,7 +8,10 @@ import (
 )
 
 func NewPlanRepository(dsn string) *db.PlanPostgresRepository {
-	return &db.PlanPostgresRepository{ConnectionString: dsn}
+	return &db.PlanPostgresRepository{
+		ConnectionString: dsn,
+		Traced:           frameworkConfig.GetConfigurationManagerInstance().GetConfigBoolFor("otel.enabled"),
+	}
 }
 
 func NewPostgresDSN() string {

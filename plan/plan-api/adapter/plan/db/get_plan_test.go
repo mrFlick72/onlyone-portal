@@ -12,16 +12,16 @@ import (
 
 func TestGetEmptyPlan(t *testing.T) {
 	p := test.ANewPlan()
-	planId, err := repo.CreateNewPlan(p)
+	planId, err := repo.CreateNewPlan(t.Context(), p)
 	require.NoError(t, err)
 
 	p.Id = planId
-	actual, err := repo.GetPlan(planId, p.UserName)
+	actual, err := repo.GetPlan(t.Context(), planId, p.UserName)
 	require.NoError(t, err)
 	assert.Equal(t, p, *actual)
 }
 
 func TestGetPlanNotFound(t *testing.T) {
-	_, err := repo.GetPlan("non-existent-id", "user-name")
+	_, err := repo.GetPlan(t.Context(), "non-existent-id", "user-name")
 	assert.Error(t, err)
 }

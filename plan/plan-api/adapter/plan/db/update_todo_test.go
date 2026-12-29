@@ -14,16 +14,16 @@ import (
 
 func TestUpdateTodo(t *testing.T) {
 	aPlan := test.ANewPlan()
-	planId, err := repo.CreateNewPlan(aPlan)
+	planId, err := repo.CreateNewPlan(t.Context(), aPlan)
 	require.NoError(t, err)
 
 	aTodo := test.ANewTodoWith("Original Content")
-	require.NoError(t, repo.AddTodo(planId, aTodo))
+	require.NoError(t, repo.AddTodo(t.Context(), planId, aTodo))
 
 	updatedTodo := plan.Todo{Id: aTodo.Id, UserName: aTodo.UserName, Date: clock.ToDay(), Content: "Updated Content"}
-	require.NoError(t, repo.UpdateTodo(planId, updatedTodo))
+	require.NoError(t, repo.UpdateTodo(t.Context(), planId, updatedTodo))
 
-	actual, err := repo.GetPlan(planId, aPlan.UserName)
+	actual, err := repo.GetPlan(t.Context(), planId, aPlan.UserName)
 	require.NoError(t, err)
 	assert.Len(t, actual.Todos, 1)
 	assert.Equal(t, "Updated Content", actual.Todos[0].Content)

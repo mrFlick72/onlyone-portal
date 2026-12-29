@@ -13,7 +13,7 @@ import (
 )
 
 func TestGetAllPlanByWithNoPlans(t *testing.T) {
-	plans, err := repo.GetAllPlanBy("unknown-user")
+	plans, err := repo.GetAllPlanBy(t.Context(), "unknown-user")
 	require.NoError(t, err)
 	assert.Empty(t, plans)
 }
@@ -21,15 +21,15 @@ func TestGetAllPlanByWithNoPlans(t *testing.T) {
 func TestGetAllPlanBy(t *testing.T) {
 	userName := "all-plans-user"
 
-	firstPlanId, err := repo.CreateNewPlan(plan.Plan{Title: "first plan", UserName: userName, Date: clock.ToDay(), Todos: []*plan.Todo{}})
+	firstPlanId, err := repo.CreateNewPlan(t.Context(), plan.Plan{Title: "first plan", UserName: userName, Date: clock.ToDay(), Todos: []*plan.Todo{}})
 	require.NoError(t, err)
 	aTodo := test.ANewTodoWith("A Content")
-	require.NoError(t, repo.AddTodo(firstPlanId, aTodo))
+	require.NoError(t, repo.AddTodo(t.Context(), firstPlanId, aTodo))
 
-	secondPlanId, err := repo.CreateNewPlan(plan.Plan{Title: "second plan", UserName: userName, Date: clock.ToDay(), Todos: []*plan.Todo{}})
+	secondPlanId, err := repo.CreateNewPlan(t.Context(), plan.Plan{Title: "second plan", UserName: userName, Date: clock.ToDay(), Todos: []*plan.Todo{}})
 	require.NoError(t, err)
 
-	plans, err := repo.GetAllPlanBy(userName)
+	plans, err := repo.GetAllPlanBy(t.Context(), userName)
 	require.NoError(t, err)
 	assert.Len(t, plans, 2)
 	assert.Equal(t, plan.Plan{Id: firstPlanId, Title: "first plan", UserName: userName, Date: clock.ToDay(), Todos: []*plan.Todo{&aTodo}}, *plans[0])

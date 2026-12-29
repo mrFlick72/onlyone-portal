@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -29,7 +30,7 @@ func run() error {
 	if err := purge.GuardLocalEndpoints(host); err != nil {
 		return err
 	}
-	deleted, err := planConfig.NewPlanRepository(planConfig.NewPostgresDSN()).PurgeUser(userName)
+	deleted, err := planConfig.NewPlanRepository(planConfig.NewPostgresDSN()).PurgeUser(context.Background(), userName)
 	if err != nil {
 		return err
 	}
