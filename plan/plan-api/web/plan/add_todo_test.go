@@ -17,6 +17,7 @@ import (
 func TestAddTodo(t *testing.T) {
 	p := test.ANewPlan()
 	repo := &mockRepo{}
+	repo.On("GetPlan", p.Id, testUser).Return(&p, nil)
 	repo.On("AddTodo", p.Id, mock.MatchedBy(func(t plan.Todo) bool {
 		return t.UserName == testUser && t.Content == "do something" && t.Date == clock.ParseDateFor("2026-04-29")
 	})).Return(nil)

@@ -23,10 +23,10 @@ func TestEveryRepositoryCallRunsInTheTraceOfItsRequest(t *testing.T) {
 		{"get plan", http.MethodGet, planPath, "", 1},
 		{"create plan", http.MethodPost, "/api/plan", `{"title":"t","date":"2026-04-29"}`, 1},
 		{"delete plan", http.MethodDelete, planPath, "", 1},
-		{"add todo", http.MethodPut, planPath + "/todo", `{"content":"c","date":"2026-04-29"}`, 1},
-		{"update todo", http.MethodPut, todoPath, `{"content":"c","date":"2026-04-29"}`, 1},
+		{"add todo", http.MethodPut, planPath + "/todo", `{"content":"c","date":"2026-04-29"}`, 2},
+		{"update todo", http.MethodPut, todoPath, `{"content":"c","date":"2026-04-29"}`, 2},
 		{"change todo status", http.MethodPut, todoPath + "/status", `{"status":"IN_PROGRESS"}`, 2},
-		{"remove todo", http.MethodDelete, todoPath, "", 1},
+		{"remove todo", http.MethodDelete, todoPath, "", 2},
 	}
 	requestSpan := trace.NewSpanContext(trace.SpanContextConfig{TraceID: trace.TraceID{1}, SpanID: trace.SpanID{2}})
 
