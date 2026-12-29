@@ -14,16 +14,16 @@ import (
 
 func TestAddANewTodo(t *testing.T) {
 	aPlan := test.ANewPlan()
-	planId, err := repo.CreateNewPlan(aPlan)
+	planId, err := repo.CreateNewPlan(t.Context(), aPlan)
 	require.NoError(t, err)
 
 	aTodo := test.ANewTodoWith("A Content")
-	require.NoError(t, repo.AddTodo(planId, aTodo))
+	require.NoError(t, repo.AddTodo(t.Context(), planId, aTodo))
 
 	anotherTodo := test.ANewTodoWith("Another Content")
-	require.NoError(t, repo.AddTodo(planId, anotherTodo))
+	require.NoError(t, repo.AddTodo(t.Context(), planId, anotherTodo))
 
-	actual, err := repo.GetPlan(planId, aPlan.UserName)
+	actual, err := repo.GetPlan(t.Context(), planId, aPlan.UserName)
 	require.NoError(t, err)
 	assert.Equal(t, plan.Plan{
 		Id:       planId,

@@ -12,12 +12,12 @@ import (
 
 func TestDeletePlan(t *testing.T) {
 	aPlan := test.ANewPlan()
-	planId, err := repo.CreateNewPlan(aPlan)
+	planId, err := repo.CreateNewPlan(t.Context(), aPlan)
 	require.NoError(t, err)
 
-	require.NoError(t, repo.AddTodo(planId, test.ANewTodoWith("A Content")))
-	require.NoError(t, repo.DeletePlan(planId, aPlan.UserName))
+	require.NoError(t, repo.AddTodo(t.Context(), planId, test.ANewTodoWith("A Content")))
+	require.NoError(t, repo.DeletePlan(t.Context(), planId, aPlan.UserName))
 
-	_, err = repo.GetPlan(planId, aPlan.UserName)
+	_, err = repo.GetPlan(t.Context(), planId, aPlan.UserName)
 	assert.Error(t, err)
 }

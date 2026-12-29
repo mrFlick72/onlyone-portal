@@ -12,7 +12,7 @@ import (
 )
 
 func TestCreateNewPlan(t *testing.T) {
-	planId, err := repo.CreateNewPlan(test.ANewPlan())
+	planId, err := repo.CreateNewPlan(t.Context(), test.ANewPlan())
 	require.NoError(t, err)
 	assert.NotEmpty(t, planId)
 	_, err = uuid.Parse(planId)

@@ -111,14 +111,14 @@ The backend enforces these transitions in `TodoStatus.CanTransitionTo`. The fron
 
 ```go
 type PlanRepository interface {
-    GetAllPlanBy(userName string) ([]*Plan, error)
-    GetPlan(idPlanId string, userName string) (*Plan, error)
-    CreateNewPlan(p Plan) (string, error)
-    DeletePlan(idPlanId string, userName string) error
-    AddTodo(idPlanId string, t Todo) error
-    UpdateTodo(idPlanId string, t Todo) error
-    UpdateTodoStatus(idPlanId string, todoId string, status TodoStatus) error
-    RemoveTodo(idPlanId string, todoId string) error
+    GetAllPlanBy(ctx context.Context, userName string) ([]*Plan, error)
+    GetPlan(ctx context.Context, idPlanId string, userName string) (*Plan, error)
+    CreateNewPlan(ctx context.Context, p Plan) (string, error)
+    DeletePlan(ctx context.Context, idPlanId string, userName string) error
+    AddTodo(ctx context.Context, idPlanId string, t Todo) error
+    UpdateTodo(ctx context.Context, idPlanId string, t Todo) error
+    UpdateTodoStatus(ctx context.Context, idPlanId string, todoId string, status TodoStatus) error
+    RemoveTodo(ctx context.Context, idPlanId string, todoId string) error
 }
 ```
 
@@ -142,7 +142,9 @@ Important details:
 - Schema lives in `scripts/init.sql`. The script is idempotent: `CREATE TABLE IF NOT EXISTS` plus an `ALTER TABLE todo ADD COLUMN IF NOT EXISTS status` so it can run against both fresh and pre-status databases.
 - `todo.plan_id -> plan.id` uses `ON DELETE CASCADE`; deleting a plan removes its todos in one statement.
 - `loadTodosFor` returns a non-nil slice and normalizes timestamps to UTC.
-- Each repository method opens a new connection via `database.GetDatabaseConnectionFor` (`sql.Open("postgres", dsn)`) and closes rows/stmt/db through `database.CloseResources`. There is no shared pool held by the repository struct.
+- Each repository method opens a new connection via `database.GetDatabaseConnectionFor` (`sql.Open("postgres", dsn)`, or its traced equivalent) and closes rows/stmt/db through `database.CloseResources`. There is no shared pool held by the repository struct.
+- Tracing: when `otel.enabled` is true, `config.NewPlanRepository` sets `Traced` and `pkg/database` opens Postgres through `github.com/XSAM/otelsql`: one client span for each statement, with its text and `$n` placeholders. Parameter values are never recorded; for this reason errors outside the classes in `isSafeToRecord` do not mark the span as failed.
+- Pass the request's context to the repository and use only the `...Context` methods of `database/sql`, or the spans do not join the request's trace. Every exported repository method detaches the context from cancellation (`context.WithoutCancel`), so a client that disconnects does not interrupt a statement.
 - Only `GetAllPlanBy`, `GetPlan`, and `DeletePlan` filter by `user_name`. `UpdateTodo`, `UpdateTodoStatus`, and `RemoveTodo` filter by `id` (and `plan_id` for todo rows) only — ownership must be enforced by the caller. `changeTodoStatus` does this by loading the plan for the current user before issuing the update; `updateTodo` and `removeTodo` currently rely on todo IDs being unguessable.
 
 ## Web API
@@ -218,6 +220,8 @@ logger:
   file-name: log.log
 ```
 
+Set `otel.enabled: true` (with the other `otel.*` keys of the shared framework) to trace the requests and their SQL statements.
+
 ## Testing
 
 Tests are split one file per endpoint or behaviour rather than one big file. All web tests share `setupRouter` and `mockRepo` from `web/plan/endpoints_test.go`; assertions and mocking use `github.com/stretchr/testify`.
@@ -227,6 +231,7 @@ Web layer (`web/plan/`, no Postgres needed but `-tags test` is still required be
 - `endpoints_test.go` — `setupRouter` (injects a fake `security.User` into the Gin context) and the `mockRepo` shared by every other test in the package.
 - `save_plan_test.go`, `get_plan_test.go`, `get_all_plans_test.go`, `delete_plan_test.go` — plan CRUD.
 - `add_todo_test.go`, `update_todo_test.go`, `remove_todo_test.go` — todo CRUD.
+- `request_context_test.go` — every route calls the repository in the trace of its request.
 - `change_todo_status_test.go` — every transition outcome (`204`, `400`, `404`, `409`).
 
 Domain layer (`domain/plan/`, no infra, no build tag would also work but `-tags test` is harmless):
@@ -245,6 +250,7 @@ CONFIG_FILE_LOCATION=test/application.yml go test -tags test ./adapter/plan/db
 
 - `repository_test.go` — `TestMain` runs `test.ClearDatabase()` once for the whole package.
 - `create_plan_test.go`, `get_plan_test.go`, `get_all_plans_test.go`, `delete_plan_test.go`, `add_todo_test.go`, `update_todo_test.go`, `update_todo_status_test.go`, `remove_todo_test.go`.
+- `tracing_test.go` — the statements' spans: parent, text, no parameter values, no noise; statements of a cancelled request.
 
 `internal/test/test_utils.go` is guarded by `//go:build test` and exposes:
 
