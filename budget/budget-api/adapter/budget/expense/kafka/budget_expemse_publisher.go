@@ -8,7 +8,13 @@ import (
 	"github.com/mrflick72/budget/budget-api/domain/tags"
 	"github.com/mrflick72/onlyone-portal/core-services/golang-web-framework/logging"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
+
+const tracerName = "github.com/mrflick72/budget/budget-api/adapter/budget/expense/kafka"
 
 const (
 	CreateAction = "CREATE"
@@ -16,9 +22,14 @@ const (
 	DeleteAction = "DELETE"
 )
 
+// recordProducer is the part of *kgo.Client the publisher needs.
+type recordProducer interface {
+	ProduceSync(ctx context.Context, records ...*kgo.Record) kgo.ProduceResults
+}
+
 type KafkaBudgetExpenseEventPublisher struct {
 	Topic  string
-	Client *kgo.Client
+	Client recordProducer
 	logger *logging.Logger
 }
 
@@ -68,10 +79,25 @@ func (eventPublisher *KafkaBudgetExpenseEventPublisher) publishEventFor(ctx cont
 		return err
 	}
 
+	// The globals are read at each publish, so it does not matter whether OTel is
+	// set up before or after this publisher; with OTel off they are no-ops and the
+	// record gets no headers.
+	ctx, span := otel.Tracer(tracerName).Start(ctx, eventPublisher.Topic+" publish",
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(
+			attribute.String("messaging.system", "kafka"),
+			attribute.String("messaging.destination.name", eventPublisher.Topic),
+		),
+	)
+	defer span.End()
+
 	record := &kgo.Record{Topic: eventPublisher.Topic, Value: encoded}
+	otel.GetTextMapPropagator().Inject(ctx, recordHeaderCarrier{record})
 	result := eventPublisher.Client.ProduceSync(ctx, record)
 
 	if err := result.FirstErr(); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		eventPublisher.logger.LogErrorfFor("Kafka Messages publishing fails: %v", err)
 		return err
 	}

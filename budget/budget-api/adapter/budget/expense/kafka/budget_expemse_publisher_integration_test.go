@@ -125,6 +125,36 @@ func TestPublishBudgetExpenseEventsRoundTrip(t *testing.T) {
 	assert.ElementsMatch(t, []string{CreateAction, UpdateAction, DeleteAction}, actions)
 }
 
+func TestPublishedTraceparentIsOnTheBroker(t *testing.T) {
+	recorder := enableTracing(t)
+	producer := newKafkaClient(t)
+	defer producer.Close()
+	topic := createTestTopic(t, producer)
+
+	require.NoError(t, NewKafkaBudgetExpenseEventPublisher(topic, producer).CreateBudgetExpense(context.Background(), aBudgetExpense()))
+
+	consumer := newKafkaClient(t,
+		kgo.ConsumeTopics(topic),
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+	)
+	defer consumer.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	var records []*kgo.Record
+	for len(records) == 0 {
+		fetches := consumer.PollFetches(ctx)
+		require.NoError(t, ctx.Err(), "timed out waiting for the record")
+		require.Empty(t, fetches.Errors())
+		records = fetches.Records()
+	}
+
+	require.Len(t, records, 1)
+	require.Len(t, recorder.Ended(), 1)
+	assert.Equal(t, traceparentOf(recorder.Ended()[0].SpanContext()),
+		recordHeaderCarrier{records[0]}.Get("traceparent"))
+}
+
 func TestPublishBudgetExpenseEventToClosedClientReturnsError(t *testing.T) {
 	producer := newKafkaClient(t)
 	producer.Close()
