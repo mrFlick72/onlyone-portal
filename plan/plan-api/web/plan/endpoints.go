@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -85,6 +86,16 @@ func (e *PlanEndpoints) save(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"id": planId})
 }
 
+// ownsPlan tells whether the plan of the request belongs to the user, and answers
+// 404 when it does not. The repository changes todos without looking at the owner.
+func (e *PlanEndpoints) ownsPlan(ctx context.Context, c *gin.Context, userName string) bool {
+	if _, err := e.repository.GetPlan(ctx, c.Param("id"), userName); err != nil {
+		c.Status(http.StatusNotFound)
+		return false
+	}
+	return true
+}
+
 func (e *PlanEndpoints) addTodo(c *gin.Context) {
 	ctx := e.factory.CreateContextFromGin(c)
 	user, err := security.GetCurrentUser(ctx)
@@ -105,6 +116,9 @@ func (e *PlanEndpoints) addTodo(c *gin.Context) {
 		Content:  rep.Content,
 		Status:   plan.StatusTodo,
 	}
+	if !e.ownsPlan(ctx, c, *user.UserName) {
+		return
+	}
 	if err := e.repository.AddTodo(ctx, c.Param("id"), t); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
@@ -115,6 +129,14 @@ func (e *PlanEndpoints) addTodo(c *gin.Context) {
 
 func (e *PlanEndpoints) removeTodo(c *gin.Context) {
 	ctx := e.factory.CreateContextFromGin(c)
+	user, err := security.GetCurrentUser(ctx)
+	if err != nil {
+		c.Status(http.StatusUnauthorized)
+		return
+	}
+	if !e.ownsPlan(ctx, c, *user.UserName) {
+		return
+	}
 	if err := e.repository.RemoveTodo(ctx, c.Param("id"), c.Param("todoId")); err != nil {
 		logger.LogErrorFor(err)
 		c.Status(http.StatusInternalServerError)
@@ -141,6 +163,9 @@ func (e *PlanEndpoints) updateTodo(c *gin.Context) {
 		UserName: *user.UserName,
 		Date:     clock.ParseDateFor(rep.Date),
 		Content:  rep.Content,
+	}
+	if !e.ownsPlan(ctx, c, *user.UserName) {
+		return
 	}
 	if err := e.repository.UpdateTodo(ctx, c.Param("id"), t); err != nil {
 		logger.LogErrorFor(err)

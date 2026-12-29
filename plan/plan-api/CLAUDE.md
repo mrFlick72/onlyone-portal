@@ -145,7 +145,7 @@ Important details:
 - Each repository method opens a new connection via `database.GetDatabaseConnectionFor` (`sql.Open("postgres", dsn)`, or its traced equivalent) and closes rows/stmt/db through `database.CloseResources`. There is no shared pool held by the repository struct.
 - Tracing: when `otel.enabled` is true, `config.NewPlanRepository` sets `Traced` and `pkg/database` opens Postgres through `github.com/XSAM/otelsql`: one client span for each statement, with its text and `$n` placeholders. Parameter values are never recorded; for this reason errors outside the classes in `isSafeToRecord` do not mark the span as failed.
 - Pass the request's context to the repository and use only the `...Context` methods of `database/sql`, or the spans do not join the request's trace. Every exported repository method detaches the context from cancellation (`context.WithoutCancel`), so a client that disconnects does not interrupt a statement.
-- Only `GetAllPlanBy`, `GetPlan`, and `DeletePlan` filter by `user_name`. `UpdateTodo`, `UpdateTodoStatus`, and `RemoveTodo` filter by `id` (and `plan_id` for todo rows) only — ownership must be enforced by the caller. `changeTodoStatus` does this by loading the plan for the current user before issuing the update; `updateTodo` and `removeTodo` currently rely on todo IDs being unguessable.
+- Only `GetAllPlanBy`, `GetPlan`, and `DeletePlan` filter by `user_name`. `UpdateTodo`, `UpdateTodoStatus`, and `RemoveTodo` filter by `id` (and `plan_id` for todo rows) only — ownership must be enforced by the caller, and `AddTodo` does not check it either. Every handler that changes a todo first loads the plan for the current user: `changeTodoStatus` directly, `addTodo`, `updateTodo` and `removeTodo` through `ownsPlan`.
 
 ## Web API
 
@@ -157,10 +157,10 @@ Routes are registered under `/api` in `web/plan/endpoints.go`.
 | `GET` | `/api/plan/:id` | `getOne` | `200` JSON object, `404` when missing |
 | `POST` | `/api/plan` | `save` | `201 {"id":"<uuid>"}` |
 | `DELETE` | `/api/plan/:id` | `delete` | `204` |
-| `PUT` | `/api/plan/:id/todo` | `addTodo` | `201` |
-| `PUT` | `/api/plan/:id/todo/:todoId` | `updateTodo` | `204` |
+| `PUT` | `/api/plan/:id/todo` | `addTodo` | `201`; `404` missing plan |
+| `PUT` | `/api/plan/:id/todo/:todoId` | `updateTodo` | `204`; `404` missing plan |
 | `PUT` | `/api/plan/:id/todo/:todoId/status` | `changeTodoStatus` | `204`; `400` unknown status, `404` missing plan/todo, `409` invalid transition |
-| `DELETE` | `/api/plan/:id/todo/:todoId` | `removeTodo` | `204` |
+| `DELETE` | `/api/plan/:id/todo/:todoId` | `removeTodo` | `204`; `404` missing plan |
 
 Representations in `web/plan/representations.go`:
 
@@ -184,7 +184,7 @@ Representations in `web/plan/representations.go`:
 
 Handler conventions:
 
-- The authenticated user comes from `security.GetCurrentUser` after `factory.CreateContextFromGin(c)`; request bodies must not be trusted for `user_name`. Every handler except `removeTodo` performs this lookup and returns `401` when it fails.
+- The authenticated user comes from `security.GetCurrentUser` after `factory.CreateContextFromGin(c)`; request bodies must not be trusted for `user_name`. Every handler performs this lookup and returns `401` when it fails.
 - Dates in JSON use `YYYY-MM-DD` through `pkg/clock`. `clock.ParseDateFor` returns the zero time on parse error rather than rejecting the request.
 - Plan IDs are minted in the repository (`uuid.NewRandom`) and returned to the caller; todo IDs are minted in the `addTodo` handler (`uuid.NewString`) and persisted by `AddTodo`.
 - New todos always start with `TODO`.
@@ -232,6 +232,7 @@ Web layer (`web/plan/`, no Postgres needed but `-tags test` is still required be
 - `save_plan_test.go`, `get_plan_test.go`, `get_all_plans_test.go`, `delete_plan_test.go` — plan CRUD.
 - `add_todo_test.go`, `update_todo_test.go`, `remove_todo_test.go` — todo CRUD.
 - `request_context_test.go` — every route calls the repository in the trace of its request.
+- `todo_ownership_test.go` — no route changes the todos of a plan the user does not own (`404`), or without a user (`401`); add new todo routes to its list.
 - `change_todo_status_test.go` — every transition outcome (`204`, `400`, `404`, `409`).
 
 Domain layer (`domain/plan/`, no infra, no build tag would also work but `-tags test` is harmless):

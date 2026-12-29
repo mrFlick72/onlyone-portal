@@ -17,6 +17,7 @@ func TestUpdateTodo(t *testing.T) {
 	aPlan := test.ANewPlan()
 	todoId := "test-todo-id"
 	repo := &mockRepo{}
+	repo.On("GetPlan", aPlan.Id, testUser).Return(&aPlan, nil)
 	repo.On("UpdateTodo", aPlan.Id, plan.Todo{
 		Id:       todoId,
 		UserName: testUser,
