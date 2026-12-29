@@ -1,10 +1,11 @@
 import json
 import logging
 import threading
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from confluent_kafka import Consumer
-from opentelemetry import trace
+from opentelemetry import propagate, trace
+from opentelemetry.context import Context
 
 from app.analytic.domain.expense import ExpenseTag, ProjectedExpense
 from app.analytic.domain.repository import ExpenseProjectionRepository
@@ -79,6 +80,21 @@ class BudgetExpenseEventHandler:
         )
 
 
+def _parent_context(message: Any) -> Optional[Context]:
+    """The trace context `budget-api` put in the record's headers. Tracing must never
+    stop an event: with missing or malformed headers the event gets its own trace."""
+    try:
+        carrier = {
+            key: value.decode("utf-8", errors="replace")
+            for key, value in message.headers() or []
+            if value is not None
+        }
+        return propagate.extract(carrier)
+    except Exception:
+        logger.warning("Ignoring unreadable trace headers", exc_info=True)
+        return None
+
+
 class BudgetExpenseConsumer:
     """In-process Kafka consumer. Polls on a background thread and commits offsets
     only after the event has been applied (at-least-once; the projection ops are
@@ -126,9 +142,11 @@ class BudgetExpenseConsumer:
             self._consume(message)
 
     def _consume(self, message: Any) -> None:
-        # one span per event, so the Postgres writes it causes are grouped under it
+        # one span per event, so the Postgres writes it causes are grouped under it; it
+        # continues the trace of the request that published the event
         with tracer.start_as_current_span(
             f"{self.topic} process",
+            context=_parent_context(message),
             kind=trace.SpanKind.CONSUMER,
             attributes={"messaging.system": "kafka", "messaging.destination.name": self.topic},
         ):
